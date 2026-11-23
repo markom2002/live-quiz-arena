@@ -1,0 +1,15 @@
+﻿1. 01-live-quiz-arena-home.png
+Title: Live Quiz Arena - Desktop Interface
+Description: Responsive React and TypeScript interface for creating and joining multiplayer quiz rooms through room codes and QR invitations.
+
+2. 02-live-quiz-arena-categories.png
+Title: Category Voting - Mobile Interface
+Description: Mobile-friendly category voting that determines match content, including gaming questions and an optional world map round.
+
+3. 03-live-quiz-arena-map.png
+Title: Map Round - Answer Reveal and Live Leaderboard
+Description: Interactive map round with server-calculated distance scores, answer reveals, and a live leaderboard.
+
+4. 04-live-quiz-arena-mobile.png
+Title: Live Quiz Arena - Mobile Home Screen
+Description: Responsive mobile home screen with options to create a quiz room, join friends, and prepare direct offline phone play.

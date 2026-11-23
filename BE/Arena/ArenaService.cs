@@ -13,6 +13,8 @@ public class ArenaPlayer
     public Dictionary<int, int> ResponseTimesMs { get; } = new();
     public Dictionary<int, (string Text, int Points)> Answers { get; } = new();
     public Dictionary<int, GeoPoint> MapGuesses { get; } = new();
+    public Dictionary<int, int> Hints { get; } = new();
+    public HashSet<int> Skipped { get; } = new();
 }
 public class ArenaRoom
 {
@@ -32,9 +34,11 @@ public class ArenaRoom
 }
 public class ArenaService
 {
+    public const int MusicQuestionCount = 10;
+    public const int EarlyRevealSeconds = 2;
     readonly Dictionary<string,int> QuestionUses = new();
     static int Duration(ArenaRoom r) => r.Index>=0 && r.Index<r.Questions.Length && r.Questions[r.Index].Map!=null
-        ? Math.Max(30,r.Seconds) : r.Seconds + (r.Index>=0 && r.Index<r.Questions.Length && r.Questions[r.Index].AudioUrl!=null?5:0);
+        ? Math.Max(30,r.Seconds) : r.Index>=0 && r.Index<r.Questions.Length && r.Questions[r.Index].AudioUrl!=null?25:r.Seconds;
     readonly TimeProvider clock;
     readonly string? savePath;
     readonly string? codesPath;
@@ -117,7 +121,7 @@ public class ArenaService
         Host(r,p);
         if(r.Phase!="lobby")throw new InvalidOperationException("Čekaonica se može isprazniti samo prije početka partije.");
         int removed=r.Players.Count-1;r.Players.RemoveRange(1,removed);
-        p.Votes=Array.Empty<string>();p.Score=0;p.Correct=0;p.Answers.Clear();p.MapGuesses.Clear();p.ResponseTimesMs.Clear();
+        p.Votes=Array.Empty<string>();p.Score=0;p.Correct=0;p.Answers.Clear();p.MapGuesses.Clear();p.ResponseTimesMs.Clear();p.Hints.Clear();p.Skipped.Clear();
         r.Music.Clear();r.Questions=Array.Empty<ArenaQuestion>();r.Selected=Array.Empty<string>();r.Index=-1;
         return new {ok=true,removed};
     });
@@ -149,7 +153,7 @@ public class ArenaService
         Host(r, p);
         if (r.Phase != "lobby") throw new InvalidOperationException("Partija je već počela.");
         if (r.Players.Count < 2) throw new InvalidOperationException("Pozovi bar jednog igrača. Domaćin vodi partiju van konkurencije.");
-        if (r.Music.Count != 5) throw new InvalidOperationException("Muzička runda nije automatski pripremljena. Provjeri da je pokrenuta najnovija verzija backenda.");
+        if (r.Music.Count != MusicQuestionCount) throw new InvalidOperationException("Muzička runda mora imati 10 pjesama. Provjeri da je pokrenuta najnovija verzija backenda.");
         if (r.Players.Where(x => IsCompetitor(r,x)).Any(x => !QuestionBank.ValidVotes(x.Votes))) throw new InvalidOperationException("Sačekaj da svi igrači potvrde najmanje dve oblasti.");
         // Keep the legacy create flag compatible; new clients choose the map in the category grid.
         r.Selected = QuestionBank.AvailableCategories
@@ -176,6 +180,22 @@ public class ArenaService
             else { r.Index++; r.Phase = "question"; r.Deadline = r.Deadline.AddSeconds(Duration(r)); }
         }
     }
+    void RevealWhenAllResponded(ArenaRoom room)
+    {
+        if(room.Phase=="question"&&room.Players.Where(p=>IsCompetitor(room,p)).All(p=>p.Answers.ContainsKey(room.Index))) {
+            room.Phase="reveal";
+            // Never make an almost-finished question take longer than its normal reveal.
+            room.Deadline=clock.GetUtcNow().AddSeconds(EarlyRevealSeconds);
+        }
+    }
+    public object Skip(string code,string token,int index)=>With(code,token,(r,p)=>{
+        if(!IsCompetitor(r,p))throw new InvalidOperationException("Voditelj vodi partiju van konkurencije.");
+        if(r.Phase!="question"||index!=r.Index)throw new InvalidOperationException("Vrijeme za ovo pitanje je isteklo.");
+        if(p.Answers.ContainsKey(index))throw new InvalidOperationException("Odgovor je već poslat ili je pitanje preskočeno.");
+        p.Answers[index]=("",0);p.Skipped.Add(index);
+        RevealWhenAllResponded(r);
+        return new{ok=true};
+    });
     public object Answer(string code, string token, int index, string answer) => With(code, token, (r, p) =>
     {
         if (!IsCompetitor(r,p)) throw new InvalidOperationException("Domaćin vodi partiju van konkurencije.");
@@ -183,13 +203,29 @@ public class ArenaService
         if (p.Answers.ContainsKey(index)) throw new InvalidOperationException("Odgovor je već poslat.");
         if (r.Questions[index].Map != null) throw new InvalidOperationException("Za ovo pitanje označi lokaciju na mapi.");
         if (string.IsNullOrWhiteSpace(answer) || answer.Length > 160) throw new InvalidOperationException("Unesi odgovor do 160 znakova.");
-        bool correct = r.Questions[index].Answers.Any(a => QuestionBank.Normalize(a) == QuestionBank.Normalize(answer));
+        bool correct = QuestionBank.FullAnswer(r.Questions[index],answer);
         bool music = r.Questions[index].AudioUrl != null;
-        int points = correct ? (music?50:100) + (int)Math.Clamp((r.Deadline - clock.GetUtcNow()).TotalSeconds / Duration(r) * 50, 0, 50) : music && (QuestionBank.PartialTitle(r.Questions[index],answer)||!string.IsNullOrWhiteSpace(r.Questions[index].Artist) && QuestionBank.Normalize(r.Questions[index].Artist!)==QuestionBank.Normalize(answer)) ? 50 : 0;
+        double elapsed = (clock.GetUtcNow() - r.Deadline.AddSeconds(-Duration(r))).TotalSeconds;
+        int bonus = QuestionBank.SpeedBonus(elapsed,Duration(r),p.Hints.ContainsKey(index));
+        int points = correct ? 100 + bonus : music ? QuestionBank.MusicPartialPoints(r.Questions[index],answer)
+            : r.Questions[index].Answers.Max(expected=>TextAnswerMatching.PartialPoints(expected,answer));
         p.ResponseTimesMs[index] = (int)Math.Clamp((clock.GetUtcNow() - r.Deadline.AddSeconds(-Duration(r))).TotalMilliseconds, 0, Duration(r) * 1000);
         p.Answers[index] = (answer.Trim(), points); p.Score += points; if (correct) p.Correct++;
+        RevealWhenAllResponded(r);
         // Correctness is returned only during reveal, never while opponents can answer.
         return new { ok = true };
+    });
+    public object Hint(string code, string token, int index, int level) => With(code, token, (r,p) => {
+        if (!IsCompetitor(r,p)) throw new InvalidOperationException("Voditelj ne koristi pomoć.");
+        if (r.Phase!="question" || index!=r.Index) throw new InvalidOperationException("Vrijeme za ovo pitanje je isteklo.");
+        if (p.Answers.ContainsKey(index)) throw new InvalidOperationException("Odgovor je već poslat.");
+        var q=r.Questions[index];
+        int previous=p.Hints.GetValueOrDefault(index);
+        if (q.Map!=null || level!=previous+1 || level>QuestionBank.HintLevels(q)) throw new InvalidOperationException("Ovaj hint nije dostupan.");
+        int cost=level==1?15:40;
+        if(p.Score<cost)throw new InvalidOperationException("Nemaš dovoljno poena za ovaj hint.");
+        p.Score-=cost;p.Hints[index]=level;
+        return new {ok=true};
     });
     public object AnswerMap(string code, string token, int index, double latitude, double longitude) => With(code,token,(r,p)=> {
         if (!IsCompetitor(r,p)) throw new InvalidOperationException("Domaćin vodi partiju van konkurencije.");
@@ -202,6 +238,7 @@ public class ArenaService
         p.MapGuesses[index]=guess;
         p.Answers[index]=("Oznaka na mapi",points);p.Score+=points;if(distance<=50)p.Correct++;
         p.ResponseTimesMs[index]=(int)Math.Clamp((clock.GetUtcNow()-r.Deadline.AddSeconds(-Duration(r))).TotalMilliseconds,0,Duration(r)*1000);
+        RevealWhenAllResponded(r);
         return new {ok=true};
     });
     public record VictorySong(int Index, string Title, string? Artist, int ResponseMs, string Player);
@@ -211,7 +248,7 @@ public class ArenaService
         var players=room.Players.Where(p=>IsCompetitor(room,p)).ToArray();if(players.Length==0)return null;
         int bestScore=players.Max(p=>p.Score);
         return players.Where(p=>p.Score==bestScore).SelectMany(p=>p.ResponseTimesMs
-            .Where(kv=>kv.Key>=0&&kv.Key<room.Questions.Length&&room.Questions[kv.Key].AudioUrl!=null&&p.Answers.TryGetValue(kv.Key,out var a)&&a.Points>0&&room.Questions[kv.Key].Answers.Any(title=>QuestionBank.Normalize(title)==QuestionBank.Normalize(a.Text)))
+            .Where(kv=>kv.Key>=0&&kv.Key<room.Questions.Length&&room.Questions[kv.Key].AudioUrl!=null&&p.Answers.TryGetValue(kv.Key,out var a)&&a.Points>0&&(QuestionBank.FullAnswer(room.Questions[kv.Key],a.Text)||QuestionBank.MusicPartialPoints(room.Questions[kv.Key],a.Text)>0))
             .Select(kv=>new VictorySong(kv.Key,room.Questions[kv.Key].Answers[0],room.Questions[kv.Key].Artist,kv.Value,p.Name)))
             .OrderBy(s=>s.ResponseMs).ThenBy(s=>s.Index).ThenBy(s=>s.Player,StringComparer.Ordinal).FirstOrDefault();
     }    public object State(string code, string token) => With(code, token, (r, p) =>
@@ -234,7 +271,7 @@ public class ArenaService
         p.MapGuesses.TryGetValue(r.Index,out var myGuess);
         bool CurrentCorrect(ArenaPlayer player) => q?.Map is MapLocation target
             ? player.MapGuesses.TryGetValue(r.Index,out var guess)&&MapRound.Distance(target,guess)<=50
-            : q!=null&&player.Answers.TryGetValue(r.Index,out var value)&&q.Answers.Any(a=>QuestionBank.Normalize(a)==QuestionBank.Normalize(value.Text));
+            : q!=null&&player.Answers.TryGetValue(r.Index,out var value)&&QuestionBank.FullAnswer(q,value.Text);
         return new {
             r.Code, r.Phase, r.Index, seconds=Duration(r), r.Offline, r.MapEnabled, totalQuestions=r.Questions.Length, serverNow = clock.GetUtcNow(), r.Deadline,
             isHost = r.Players[0] == p, hostParticipates = r.HostParticipates, isPlaying = IsCompetitor(r,p), me = p.Name, votes = p.Votes, r.Selected,
@@ -247,12 +284,21 @@ public class ArenaService
                 x.Name, host=x==r.Players[0], participating=IsCompetitor(r,x), score=VisibleScore(x),
                 rank=!IsCompetitor(r,x)?(int?)null:Rank(x), rankChange=!IsCompetitor(r,x)?0:PreviousRank(x)-Rank(x),
                 correct=x.Correct-(!canSeeCurrent&&r.Phase=="question"&&CurrentCorrect(x)?1:0),
-                voted=QuestionBank.ValidVotes(x.Votes), answered=x.Answers.ContainsKey(r.Index),
+                voted=QuestionBank.ValidVotes(x.Votes), answered=x.Answers.ContainsKey(r.Index), skipped=x.Skipped.Contains(r.Index),
                 responseMs=x.ResponseTimesMs.TryGetValue(r.Index,out var ms)?(int?)ms:null,
                 averageMs=AverageTime(x), questionPoints=canSeeCurrent?PointsNow(x):(int?)null,
                 fastest=IsCompetitor(r,x)&&fastestTime!=null&&x.ResponseTimesMs.TryGetValue(r.Index,out var time)&&time==fastestTime
             }),
             question = q == null ? null : new { q.Text, q.Category, q.AudioUrl, q.Difficulty, isMap=q.Map!=null },
+            hint = q==null || q.Map!=null ? null : new {
+                level=p.Hints.GetValueOrDefault(r.Index), maxLevel=QuestionBank.HintLevels(q),
+                totalLetters=QuestionBank.HintAnswer(q).Count(char.IsLetterOrDigit),
+                revealedLetters=QuestionBank.RevealedHintLetters(q,p.Hints.GetValueOrDefault(r.Index)),
+                nextRevealLetters=QuestionBank.RevealedHintLetters(q,p.Hints.GetValueOrDefault(r.Index)+1),
+                mask=p.Hints.TryGetValue(r.Index,out var hintLevel)?QuestionBank.HintMask(q,hintLevel):null,
+                nextCost=p.Hints.GetValueOrDefault(r.Index)==0?15:40,
+                balance=p.Score, bonusEligible=!p.Hints.ContainsKey(r.Index)
+            },
             map = q?.Map==null ? null : new {
                 target=reveal?q.Map:null, guess=myGuess,
                 distanceKm=reveal&&myGuess!=null?(double?)Math.Round(MapRound.Distance(q.Map,myGuess),1):null,
@@ -263,7 +309,7 @@ public class ArenaService
             },
             answer = reveal ? q?.Answers[0] : null, artist = reveal ? q?.Artist : null,
             musicSourceUrl = reveal && q?.AudioUrl?.StartsWith("deezer:") == true ? "https://www.deezer.com/track/" + q.AudioUrl[7..] : null,
-            submitted = p.Answers.ContainsKey(r.Index), myAnswer = mine.Text, points = reveal ? mine.Points : (int?)null
+            submitted = p.Answers.ContainsKey(r.Index), skipped=p.Skipped.Contains(r.Index), myAnswer = mine.Text, points = reveal ? mine.Points : (int?)null
         };
     }, persist: false);
 }

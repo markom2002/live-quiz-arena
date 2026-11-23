@@ -18,6 +18,7 @@ import MapQuestion from "../components/map/MapQuestion";
 import {MapSnapshot} from "../utils/mapRound";
 import {categoryIcon,validCategories} from "../utils/categorySelection";
 import {ARENA_API as API,arenaFetch,connectionMessage} from "../utils/arenaApi";
+import {QuestionHint} from '../utils/questionHints';
 
 type Session = { code: string; token: string };
 type Player = {
@@ -28,6 +29,7 @@ type Player = {
   correct: number | null;
   voted: boolean;
   answered: boolean;
+  skipped?: boolean;
   rank?: number;
   rankChange?: number;
   responseMs?: number | null;
@@ -70,8 +72,10 @@ type State = {
   artist: string | null;
   musicSourceUrl?: string | null;
   submitted: boolean;
+  skipped?: boolean;
   myAnswer: string | null;
   points: number | null;
+  hint?: (QuestionHint&{bonusEligible:boolean})|null;
 };
 export async function arenaRequest(
   path: string,
@@ -112,6 +116,7 @@ export default function Arena() {
     readMatchSession(invitation),
   );
   const restoring = useRef(Boolean(session));
+  const [suspended,setSuspended] = useState<Session|null>(null);
   const previousInvitation = useRef(invitation);
   const [state, setState] = useState<State | null>(null);
   const [mode, setMode] = useState(params.has("code") ? "join" : "create");
@@ -161,8 +166,11 @@ export default function Arena() {
   useEffect(() => {
     if (!session) return;
     let cancelled = false;
+    let inFlight = false;
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
+      if(cancelled||inFlight)return;
+      inFlight=true;
       try {
         await refresh();
       } catch (e) {
@@ -187,20 +195,28 @@ export default function Arena() {
           setError((e as Error).message);
         }
       } finally {
+        inFlight=false;
         if (!cancelled) timer = setTimeout(poll, 900);
       }
     };
     poll();
+    const resume = () => { if(document.visibilityState!=="hidden") {clearTimeout(timer);void poll();} };
+    window.addEventListener("focus",resume);
+    window.addEventListener("online",resume);
+    document.addEventListener("visibilitychange",resume);
     return () => {
       cancelled = true;
       clearTimeout(timer);
       generation.current++;
+      window.removeEventListener("focus",resume);
+      window.removeEventListener("online",resume);
+      document.removeEventListener("visibilitychange",resume);
     };
   }, [session, refresh]);
   useEffect(() => {
     if (previousInvitation.current === invitation) return;
     previousInvitation.current = invitation;
-    clearMatchSession();
+    if(invitation===null || invitation===session?.code)return;
     generation.current++;
     restoring.current = false;
     setSession(null);
@@ -210,7 +226,7 @@ export default function Arena() {
     setName("");
     setVotes([]);
     setError("");
-  }, [invitation]);
+  }, [invitation,session?.code]);
   useEffect(() => {
     setAnswer("");
     setAudioError("");
@@ -272,6 +288,8 @@ export default function Arena() {
     }
   }
   function leave() {
+    const resumable=session && state && !["lobby","finished"].includes(state.phase) ? session : null;
+    setSuspended(resumable);
     setName("");
     setVotes([]);
     setCode("");
@@ -285,7 +303,7 @@ export default function Arena() {
         () => {},
       );
     generation.current++;
-    clearMatchSession();
+    if(resumable)rememberMatchSession(resumable);else clearMatchSession();
     setSession(null);
     setState(null);
     setError("");
@@ -293,7 +311,8 @@ export default function Arena() {
   async function enter(e: React.FormEvent) {
     e.preventDefault();
     await action(async () => {
-      const next = await arenaRequest(
+      const saved = mode==="join" ? readMatchSession(code) : null;
+      const next = saved || await arenaRequest(
         mode === "create" ? "rooms" : `rooms/${code}/join`,
         null,
         mode === "create" ? { name, seconds, offline } : { name },
@@ -312,7 +331,8 @@ export default function Arena() {
       : ["Vaš izbor", "Vaš izbor"]),
     "Muzičko finale",
   ];
-  const round = state ? Math.max(0, Math.floor(state.index / 5)) : 0;
+  const musicStart = (rounds.length-1)*5;
+  const round = state ? Math.min(rounds.length-1,Math.max(0, Math.floor(state.index / 5))) : 0;
   const questionActive = state?.phase === "question";
   return (
     <main className="arena-shell">
@@ -337,6 +357,11 @@ export default function Arena() {
           </button>
         </div>
       )}
+      {!session && suspended && <button className="arena-primary" onClick={()=>{
+        restoring.current=true;previousInvitation.current=suspended.code;
+        rememberMatchSession(suspended);setSession(suspended);setSuspended(null);
+        setParams({code:suspended.code},{replace:true});
+      }}>Vrati se u meč {suspended.code} · tvoji poeni su sačuvani</button>}
       {!session ? (
         <div className="arena-entry">
           <section>
@@ -465,7 +490,7 @@ export default function Arena() {
                   ? "ČEKAONICA / OKUPLJANJE EKIPE"
                   : state.phase === "finished"
                     ? "TO JE BILA PARTIJA!"
-                    : `RUNDA ${round + 1} OD 6`}
+                    : `RUNDA ${round + 1} OD ${rounds.length}`}
               </span>
               <h1>
                 {state.phase === "lobby"
@@ -590,7 +615,7 @@ export default function Arena() {
                           Isprazni čekaonicu
                         </button>
                       </div>
-                      <h2>Pet pjesama. Prepoznaj hit.</h2>
+                      <h2>Deset pjesama. Prepoznaj hit.</h2>
                       <p>
                         Aplikacija automatski bira pet domaćih hitova iz baze,
                         uz različite žanrove: narodna, kafanska, pop-folk,
@@ -648,14 +673,15 @@ export default function Arena() {
                   host={state.isHost && !state.hostParticipates}
                   code={state.code}
                   token={session.token}
+                  totalQuestions={state.totalQuestions}
                   onAgain={leave}
                 />
               ) : (
                 <section className={`question-card ${hasAudio ? "music-question" : ""} ${questionActive && remaining <= 5 ? "final-seconds" : ""}`} key={state.index}>
-                  <div className="stage-kicker"><span>RUNDA {Math.floor(state.index / 5) + 1} / {rounds.length}</span><span>{state.question?.isMap ? "KOLIKO SI BLIZU?" : hasAudio ? "PREPOZNAJ HIT" : "BRZINA × ZNANJE"}</span></div>
+                  <div className="stage-kicker"><span>RUNDA {round + 1} / {rounds.length}</span><span>{state.question?.isMap ? "KOLIKO SI BLIZU?" : hasAudio ? "PREPOZNAJ HIT" : "BRZINA × ZNANJE"}</span></div>
                   <div className="question-meta">
                     <span className="pill">{state.question?.category}</span>
-                    <span>PITANJE {(state.index % 5) + 1} / 5 {state.index >= 5 && !hasAudio ? ` / NIVO ${state.question?.difficulty || 1}` : ""}</span>
+                    <span>PITANJE {hasAudio ? state.index-musicStart+1 : (state.index % 5)+1} / {hasAudio ? 10 : 5} {state.index >= 5 && !hasAudio ? ` / NIVO ${state.question?.difficulty || 1}` : ""}</span>
                     <div
                       className={
                         remaining <= 5 && questionActive
@@ -675,7 +701,18 @@ export default function Arena() {
                     />
                   </div>
                   <h2>{state.question?.text}</h2>
-                  {hasAudio && <p className="music-scoring-note">MUZICKO FINALE +5 SEKUNDI / izvodjac ili dio naslova: 50 / pun naziv: 50 + bonus za brzinu</p>}
+                  {hasAudio && <p className="music-scoring-note">10 PJESAMA · Izvođač + pjesma: 100 · Izvođač ili pjesma: 50 · Ime ili prezime: 25 · Poznat nadimak: 50. Bonus u prvoj polovini tajmera, bez hinta.</p>}
+                  {questionActive && state.hint && state.hint.maxLevel>0 && !(state.isHost&&!state.hostParticipates) && (
+                    <div className="question-hint">
+                      {state.hint.mask && <p className="hint-letters" aria-label="Otkrivena slova">{hasAudio&&<small>Izvođač — pjesma</small>}{state.hint.mask}</p>}
+                      {!state.submitted && state.hint.level<state.hint.maxLevel && <button type="button" className="arena-secondary hint-icon" aria-label={`Hint ${state.hint.level+1} - ${state.hint.nextCost} poena`} title={`Hint ${state.hint.level+1} - ${state.hint.nextCost} poena`}
+                        disabled={busy||!online||remaining===0||state.hint.balance<state.hint.nextCost}
+                        onClick={()=>action(async()=>{await arenaRequest(`rooms/${state.code}/hint`,session,{index:state.index,level:state.hint!.level+1});await refresh();})}>
+                        💡 {state.hint.level+1}
+                      </button>}
+                      <small>{state.hint.level>0 ? "Pomoć korišćena — ovo pitanje nema bonus." : `Hint otkriva slova i isključuje bonus. Imaš ${state.hint.balance} poena.`}</small>
+                    </div>
+                  )}
                   {hasAudio && (
                     <div className="audio-panel">
                       <div
@@ -725,7 +762,13 @@ export default function Arena() {
                       {audioError && <p role="alert">{audioError}</p>}
                     </div>
                   )}
-                  {state.question?.isMap ? (
+                  {questionActive && state.skipped ? (
+                    <div className="answer-reveal" role="status">
+                      <span>PITANJE JE PRESKOČENO</span>
+                      <h3>Čekamo ostale igrače.</h3>
+                      <p>Za ovo pitanje dobijaš 0 poena. Sljedeće počinje čim svi završe.</p>
+                    </div>
+                  ) : state.question?.isMap ? (
                     <MapQuestion snapshot={state.map} submitted={state.submitted} revealed={!questionActive}
                       disabled={!online || (questionActive && remaining===0)} busy={busy} me={state.me} points={state.points}
                       spectator={state.isHost&&!state.hostParticipates}
@@ -738,8 +781,7 @@ export default function Arena() {
                       <span>REŽIJA PARTIJE</span>
                       <h3>Ekipa je na potezu.</h3>
                       <p>
-                        Vodiš igru van konkurencije. Tačan odgovor se otkriva po
-                        isteku vremena.
+                        Vodiš igru van konkurencije. Tačan odgovor se otkriva kada svi završe ili vrijeme istekne.
                       </p>
                     </div>
                   ) : questionActive ? (
@@ -779,7 +821,7 @@ export default function Arena() {
                             state.submitted ? state.myAnswer || "" : answer
                           }
                           onChange={(e) => setAnswer(e.target.value)}
-                          placeholder="Upiši odgovor…"
+                          placeholder={hasAudio?"Izvođač — naziv pjesme":"Upiši odgovor…"}
                         />
                         <button
                           className="arena-primary"
@@ -796,8 +838,8 @@ export default function Arena() {
                       </div>
                       <p>
                         {state.submitted
-                          ? "Sačekaj kraj tajmera za tačan odgovor."
-                          : "Velika slova i dijakritici ne utiču na provjeru. Brzina donosi do 50 bonus poena."}
+                          ? "Čekamo ostale igrače. Tačan odgovor stiže čim svi završe ili vrijeme istekne."
+                          : hasAudio ? "100 poena za izvođača i pjesmu zajedno; 50 za jedan potpuno pogođen dio. Do 50 bonusa u prvoj polovini tajmera bez hinta." : "100 poena za tačan odgovor. Do 50 bonusa samo u prvoj polovini tajmera, bez hinta. Velika slova i dijakritici nisu važni."}
                       </p>
                     </form>
                   ) : (
@@ -808,7 +850,7 @@ export default function Arena() {
                     >
                       <span>
                         {state.points
-                          ? state.points === 50 && hasAudio ? "MUZICKI POGODAK! +50 POENA" : `TAČNO! +${state.points} POENA`
+                          ? state.points < 100 ? `DJELIMIČNO TAČNO! +${state.points} POENA` : `TAČNO! +${state.points} POENA`
                           : "TAČAN ODGOVOR"}
                       </span>
                       <h3>{state.answer}</h3>
@@ -823,9 +865,16 @@ export default function Arena() {
                         </a>
                       )}
                       <p>
-                        Tvoj odgovor: {state.myAnswer || "Nije poslat"} ·
+                        Tvoj odgovor: {state.skipped ? "Preskočeno" : state.myAnswer || "Nije poslat"} ·
                         Sljedeće pitanje za {remaining}s
                       </p>
+                    </div>
+                  )}
+                  {questionActive && !state.submitted && !(state.isHost&&!state.hostParticipates) && (
+                    <div className="question-skip">
+                      <button type="button" className="arena-secondary" disabled={busy||!online||remaining===0}
+                        onClick={()=>action(async()=>{await arenaRequest(`rooms/${state.code}/skip`,session,{index:state.index});setAnswer('');await refresh();})}>Dalje →</button>
+                      <small>Ne znaš odgovor? Preskoči pitanje i sačekaj ostale igrače.</small>
                     </div>
                   )}
                 </section>
@@ -862,7 +911,7 @@ export default function Arena() {
                             state.players.filter((p) => !(p.host && !p.participating)).length}
                         </small>
                       </strong>
-                      <span>igrača je odgovorilo</span>
+                      <span>igrača je završilo pitanje</span>
                     </div>
                     <div className="ranking-progress">
                       <i
@@ -905,7 +954,9 @@ export default function Arena() {
                                 : "Bira oblasti…"
                               : state.phase === "finished"
                                 ? "Partija završena"
-                                : p.answered
+                                : p.skipped
+                                  ? "Preskočeno"
+                                  : p.answered
                                   ? `${p.responseMs != null ? (p.responseMs / 1000).toFixed(2) + " s" : "Poslato"}${p.fastest ? " · ⚡ najbrži" : ""}`
                                   : "Razmišlja…"}
                         </small>
@@ -977,14 +1028,14 @@ export default function Arena() {
                   >
                     <span>0{i + 1}</span>
                     <strong>{r}</strong>
-                    <small>5 pitanja</small>
+                    <small>{i===rounds.length-1?10:5} pitanja</small>
                   </div>
                 ))}
               </section>
               <p className="sidebar-note">
                 100 poena za tačan odgovor.
                 <br />
-                Do 50 bonus poena za brzinu.
+                Do 50 bonusa u prvoj polovini tajmera, bez hinta.
                 {state.mapEnabled && <><br />Na mapi: do 150 poena za preciznost.</>}
                 <br />
                 Odgovori se provjeravaju na serveru.

@@ -2,7 +2,10 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { InstallButton } from "../components/Pwa";
 import "./css/Home.css";
-const Home: React.FC = () => (
+import {readMatchSession} from '../utils/matchSession';
+const Home: React.FC = () => {
+  const [activeSession]=React.useState(()=>readMatchSession(null));
+  return (
   <main className="pugs-home">
     <section className="pugs-hero">
       <div className="hero-copy">
@@ -22,7 +25,7 @@ const Home: React.FC = () => (
         </p>
         <div className="hero-actions">
           <Link className="hero-primary" to="/arena">
-            Pokreni partiju <span>↗</span>
+            {activeSession?'Vrati se u meč':'Pokreni partiju'} <span>↗</span>
           </Link>
           <Link className="hero-secondary" to="/arena?code=">
             Pridruži se →
@@ -68,7 +71,7 @@ const Home: React.FC = () => (
           </div>
           <div>
             <strong>Prepoznaj hit.</strong>
-            <span>MUZIČKO FINALE / 05 PJESAMA</span>
+            <span>MUZIČKO FINALE / 10 PJESAMA</span>
           </div>
         </div>
         <div className="stage-ticket">
@@ -165,7 +168,7 @@ const Home: React.FC = () => (
             Od kafane do modernih hitova. Nekoliko sekundi originalne pjesme i
             trka za naslovom. Završnica koja diže ekipu.
           </p>
-          <small>6 MUZIČKIH ŽANROVA / 5 PJESAMA</small>
+          <small>6 MUZIČKIH ŽANROVA / 10 PJESAMA</small>
         </article>
       </div>
     </section>
@@ -301,4 +304,5 @@ const Home: React.FC = () => (
     </footer>
   </main>
 );
+};
 export default Home;

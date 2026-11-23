@@ -11,11 +11,105 @@ public static class QuestionBank
         && votes.Length <= AvailableCategories.Length && votes.Distinct().Count()==votes.Length
         && votes.All(c=>AvailableCategories.Contains(c));
     public static string Normalize(string text) => string.Concat(text.Trim().ToLowerInvariant().Replace("đ", "dj").Normalize(NormalizationForm.FormD).Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark && char.IsLetterOrDigit(c)));
+    internal static string[] Words(string text) => System.Text.RegularExpressions.Regex.Matches(text.ToLowerInvariant().Replace("đ","dj").Normalize(NormalizationForm.FormD), @"[\p{L}\p{Nd}\p{Mn}]+")
+        .Select(match=>Normalize(match.Value)).Where(word=>word.Length>0).ToArray();
+    public static bool FullAnswer(ArenaQuestion q,string answer) {
+        if(q.AudioUrl!=null)return MusicFullAnswer(q,answer);
+        var value=Normalize(answer);
+        if(value.Length==0)return !string.IsNullOrWhiteSpace(answer)&&q.Answers.Any(expected=>expected.Trim().Equals(answer.Trim(),StringComparison.OrdinalIgnoreCase));
+        if(q.Answers.Any(title=>Normalize(title)==value))return true;
+        if(q.Answers.Any(expected=>TextAnswerMatching.Matches(q.Text,expected,answer)))return true;
+        if(q.AudioUrl==null||string.IsNullOrWhiteSpace(q.Artist))return false;
+        var artist=Normalize(q.Artist);
+        return q.Answers.Any(title=>value==artist+Normalize(title)||value==Normalize(title)+artist
+            ||TextAnswerMatching.Matches(q.Text,q.Artist+" "+title,answer)||TextAnswerMatching.Matches(q.Text,title+" "+q.Artist,answer));
+    }
+    public static bool MusicArtist(ArenaQuestion q,string answer) {
+        return CreditArtistNames(q).Any(artist=>TextAnswerMatching.ContainsWords(Words(answer),Words(artist)));
+    }
+    static string[] CreditArtistNames(ArenaQuestion q) {
+        if(string.IsNullOrWhiteSpace(q.Artist))return Array.Empty<string>();
+        // Lukas alone is a surname here: the requested full artist is Aca Lukas.
+        if(ArtistIdentity(q.Artist)==Normalize("Aca Lukas"))return new[]{"Aca Lukas"};
+        return ArtistAliases.FirstOrDefault(group=>group.Any(name=>Normalize(name)==Normalize(q.Artist)))??new[]{q.Artist};
+    }
+    public static bool MusicFullAnswer(ArenaQuestion q,string answer) {
+        var tokens=Words(answer);
+        bool Matches(string expected,string supplied)=>Normalize(expected)==Normalize(supplied)||TextAnswerMatching.Matches(q.Text,expected,supplied);
+        foreach(var artist in CreditArtistNames(q))foreach(var title in q.Answers){
+            var value=Normalize(answer);
+            if(value==Normalize(artist)+Normalize(title)||value==Normalize(title)+Normalize(artist))return true;
+            // Disjoint parts prevent the same word from counting as both artist and title.
+            for(int split=1;split<tokens.Length;split++){
+                var first=string.Join(" ",tokens.Take(split));var second=string.Join(" ",tokens.Skip(split));
+                if(Matches(artist,first)&&Matches(title,second)||Matches(title,first)&&Matches(artist,second))return true;
+            }
+        }
+        return false;
+    }
+    // Recognisable stage names earn the full artist credit; personal names split it.
+    static readonly string[][] ArtistAliases = {
+        new[]{"Svetlana Ceca Raznatovic","Svetlana Raznatovic","Ceca Raznatovic","Ceca"},
+        new[]{"Dzej Ramadanovski","Dzej"}, new[]{"Lepa Brena","Brena","Fahreta Jahic"},
+        new[]{"Zdravko Colic","Cola"}, new[]{"Dino Merlin","Merlin"},
+        new[]{"Buba Corelli","Buba"}, new[]{"Jala Brat","Jala"}, new[]{"Ajs Nigrutin","Nigrutin"},
+        new[]{"Seka Aleksic","Seka"}, new[]{"Aca Lukas","Lukas"},
+        new[]{"Dara Bubamara","Bubamara"}, new[]{"Stoja","Stojanka Novakovic"},
+        new[]{"Nedeljko Bajic Baja","Nedeljko Bajic","Baja"},
+        new[]{"Predrag Zivkovic Tozovac","Predrag Zivkovic","Tozovac"}, new[]{"Jasmin Stavros","Stavros"}
+    };
+    public static string ArtistIdentity(string artist) => Normalize(ArtistAliases.FirstOrDefault(group=>group.Any(name=>Normalize(name)==Normalize(artist)))?.First()??artist);
+    public static int MusicPartialPoints(ArenaQuestion q,string answer) {
+        if(MusicTitle(q,answer)||PartialTitle(q,answer)||MusicArtist(q,answer))return 50;
+        var value=Words(answer);var artist=Words(q.Artist??"");
+        if(value.Length==0||artist.Length==0)return 0;
+        var aliases=ArtistAliases.FirstOrDefault(group=>group.Any(a=>Normalize(a)==Normalize(q.Artist??"")));
+        // Bands are phrases, not personal first names/surnames.
+        var personal=aliases==null?artist:Words(aliases.OrderByDescending(a=>Words(a).Length).First());
+        if(personal.Length<2 || personal.Length>3 || new[]{"bijelodugme","crvenajabuka","plaviorkestar","ribljacorba","prljavokazaliste","divljejagode","parnivaljak","vangogh","badcopy","beogradskisindikat","dubiozakolektiv","prtibeegee","whosee","bajagaiinstruktori"}.Contains(Normalize(q.Artist??"")))return 0;
+        return Math.Min(50,personal.Distinct().Count(word=>value.Any(candidate=>TextAnswerMatching.WordMatches(word,candidate)))*25);
+    }
+    public static bool MusicHint(ArenaQuestion q)=>q.AudioUrl!=null&&!string.IsNullOrWhiteSpace(q.Artist);
+    public static string HintAnswer(ArenaQuestion q)=>MusicHint(q)?q.Artist+" — "+q.Answers[0]:q.Answers[0];
+    public static int HintLevels(ArenaQuestion q) => MusicHint(q)
+        ?RevealedHintLetters(q,2)>RevealedHintLetters(q,1)?2:RevealedHintLetters(q,1)>0?1:0
+        :Math.Min(2,Math.Max(0,q.Answers[0].Count(char.IsLetterOrDigit)-1));
+    public static int HintLetterCount(int letters,int level,bool music=false) {
+        if(level<1||level>2||letters<2)return 0;
+        // Round the first third; short answers get all but one letter on the second hint.
+        int target=music?(int)Math.Ceiling(letters*(level==1?.4:.75)):level==1?(int)Math.Round(letters/3.0,MidpointRounding.AwayFromZero)
+            :letters<=4?letters-1:(int)((long)letters*2/3);
+        return Math.Min(letters-1,Math.Max(level,target));
+    }
+    public static string HintMask(ArenaQuestion q,int level) {
+        if(MusicHint(q))return Mask(q.Artist!,true)+" — "+Mask(q.Answers[0],true);
+        return Mask(q.Answers[0],false);
+        string Mask(string answer,bool music){
+        var positions=Enumerable.Range(0,answer.Length).Where(i=>char.IsLetterOrDigit(answer[i])).ToArray();
+        int count=HintLetterCount(positions.Length,level,music);
+        // FNV-1a over UTF-16 code units, shared with the direct-phone implementation.
+        uint Hash(string text,uint hash=2166136261){foreach(char c in text)hash=unchecked((hash^c)*16777619);return hash;}
+        uint seed=Hash(q.Text+"|"+answer+"|");
+        var visible=positions.OrderBy(i=>Hash(i.ToString(CultureInfo.InvariantCulture),seed)).ThenBy(i=>i).Take(count).ToHashSet();
+        return string.Concat(answer.Select((c,i)=>char.IsLetterOrDigit(c)&&!visible.Contains(i)?'＿':c));
+        }
+    }
+    public static int RevealedHintLetters(ArenaQuestion q,int level)=>MusicHint(q)
+        ?HintLetterCount(q.Artist!.Count(char.IsLetterOrDigit),level,true)+HintLetterCount(q.Answers[0].Count(char.IsLetterOrDigit),level,true)
+        :HintLetterCount(q.Answers[0].Count(char.IsLetterOrDigit),level);
+    public static int SpeedBonus(double elapsedSeconds,double durationSeconds,bool hinted=false) {
+        var window=durationSeconds/2;
+        return hinted||window<=0||elapsedSeconds>=window?0:(int)Math.Ceiling(Math.Clamp((window-elapsedSeconds)/window*50,0,50));
+    }
+    public static bool MusicTitle(ArenaQuestion q,string answer) {
+        var tokens=Words(answer);
+        return q.Answers.Any(title=>TextAnswerMatching.ContainsWords(tokens,Words(title)));
+    }
     public static bool PartialTitle(ArenaQuestion q,string answer) {
-        var tokens=answer.Split(new[]{' ','-','.',',','!','?'},StringSplitOptions.RemoveEmptyEntries).Select(Normalize).Where(s=>s.Length>0).ToArray();
+        var tokens=Words(answer);
         if(tokens.Length<2||Normalize(answer).Length<6)return false;
-        var phrase=" "+string.Join(" ",tokens)+" ";
-        return q.Answers.Any(title=>{var words=title.Split(new[]{' ','-','.',',','!','?'},StringSplitOptions.RemoveEmptyEntries).Select(Normalize).Where(s=>s.Length>0).ToArray();return tokens.Length>=Math.Ceiling(words.Length/2.0)&&(" "+string.Join(" ",words)+" ").Contains(phrase);});
+        return q.Answers.Any(title=>{var words=Words(title);return tokens.Length<=words.Length&&tokens.Length>=Math.Ceiling(words.Length/2.0)
+            &&Enumerable.Range(0,words.Length-tokens.Length+1).Any(start=>tokens.Select((word,i)=>TextAnswerMatching.WordMatches(words[start+i],word)).All(match=>match));});
     }
     static ArenaQuestion[] Pack(string category, params string[] rows) => rows.Select((row,index) => { var parts = row.Split('~'); return new ArenaQuestion(parts[0], parts[1].Split('|'), category, Difficulty:Math.Min(5,index+1)); }).ToArray();
     public static readonly Dictionary<string, ArenaQuestion[]> Categories = new()
@@ -64,15 +158,17 @@ public static class QuestionBank
         }
         return selected.OrderBy(q=>q.Difficulty).ToArray();
     }
-    public static ArenaQuestion[] NewChain(IReadOnlyDictionary<string,int>? usage=null) {
-        var pool=Categories.Values.SelectMany(q=>q).OrderBy(q=>usage?.GetValueOrDefault(Normalize(q.Text))??0).ThenBy(_=>Random.Shared.Next()).ToArray();
+    public static ArenaQuestion[] NewChain(IReadOnlyDictionary<string,int>? usage=null,IEnumerable<ArenaQuestion>? source=null) {
+        var pool=(source??Categories.Values.SelectMany(q=>q)).Where(q=>Normalize(q.Answers[0]).Length>0).OrderBy(q=>usage?.GetValueOrDefault(Normalize(q.Text))??0).ThenBy(_=>Random.Shared.Next()).ToArray();
+        int attempts=0;
         bool Build(List<ArenaQuestion> chain) {
+            if(++attempts>20000)return false;
             if(chain.Count==5)return true;
             foreach(var q in pool.Where(q=>!chain.Contains(q)&&(chain.Count==0||Normalize(chain[^1].Answers[0])[^1]==Normalize(q.Answers[0])[0]))) {
                 chain.Add(q);if(Build(chain))return true;chain.RemoveAt(chain.Count-1);
             }return false;
         }
-        var chain=new List<ArenaQuestion>();return Build(chain)?chain.ToArray():Chains[Random.Shared.Next(Chains.Length)];
+        var chain=new List<ArenaQuestion>();return Build(chain)?chain.ToArray():source!=null?PickProgressive(source,usage):Chains[Random.Shared.Next(Chains.Length)];
     }
     public static readonly ArenaQuestion[][] Chains = {
         Pack("Kaladont", "Koja planeta je poznata po svojim prstenovima?~Saturn", "Koja rijeka protiče kroz Mostar?~Neretva", "Kako se zove kontinent na kojem je Egipat?~Afrika", "Kako se zove najveća prašuma na svijetu?~Amazonija", "Koji grčki bog je bog rata?~Ares"),

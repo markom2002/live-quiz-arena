@@ -98,7 +98,7 @@ test("question music starts on the shared context and spans the remaining questi
   try {
     const player = await audio.createQuestionPlayback({ arrayBuffer: async () => new ArrayBuffer(4) }, 98000, 117500, jest.fn());
     await player.play();
-    expect(nodes[0].start).toHaveBeenCalledWith(0, 2, 17.5);
+    expect(nodes[0].start).toHaveBeenCalledWith(0, 10, 17.5);
     player.dispose();
     expect(nodes[0].stop).toHaveBeenCalled();
   } finally { now.mockRestore(); }

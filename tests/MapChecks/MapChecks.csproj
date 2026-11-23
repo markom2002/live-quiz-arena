@@ -3,6 +3,7 @@
   <ItemGroup>
     <Compile Include="../../BE/Arena/ArenaService.cs" Link="ArenaService.cs" />
     <Compile Include="../../BE/Arena/QuestionBank.cs" Link="QuestionBank.cs" />
+    <Compile Include="../../BE/Arena/TextAnswerMatching.cs" Link="TextAnswerMatching.cs" />
     <Compile Include="../../BE/Arena/MapRound.cs" Link="MapRound.cs" />
     <Content Include="../../BE/Arena/Data/*.json" Link="Arena/Data/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

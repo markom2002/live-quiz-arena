@@ -63,17 +63,18 @@ public sealed class MusicLibrary
             using var cmd=db.CreateCommand();cmd.CommandText="SELECT Id,Title,Artist,SourceUrl,Answers,Genre FROM dbo.MusicTracks ORDER BY NEWID()";
             using var reader=cmd.ExecuteReader();while(reader.Read())songs.Add(new Song(reader.GetInt64(0),reader.GetString(1),reader.GetString(2),reader.GetString(3),JsonSerializer.Deserialize<string[]>(reader.GetString(4))!,reader.GetString(5)));
         }
+        songs=songs.Where(s=>!System.Text.RegularExpressions.Regex.IsMatch(s.Title,@"instrumental|karaoke|backing track|matrica",System.Text.RegularExpressions.RegexOptions.IgnoreCase)).ToList();
         if(offline)songs=songs.Where(s=>File.Exists(Path.Combine(cacheDirectory,s.Id+".mp3"))).ToList();
-        if(songs.Count<5)throw new InvalidOperationException("Pripremi najmanje pet pjesama za offline igru dok imas internet.");
+        if(songs.Count<ArenaService.MusicQuestionCount)throw new InvalidOperationException("Pripremi najmanje 10 pjesama za offline igru dok imas internet.");
         var selected=new List<Song>();
-        // Prefer five different genres and artists; never repeat the same song title.
+        // Prefer different genres and artists; never repeat the same song title.
         foreach(var group in songs.GroupBy(s=>s.Genre).OrderBy(_=>Random.Shared.Next())) {
-            var next=group.FirstOrDefault(s=>!selected.Any(x=>x.Artist==s.Artist||QuestionBank.Normalize(x.Title)==QuestionBank.Normalize(s.Title)));
-            if(next!=null)selected.Add(next);if(selected.Count==5)break;
+            var next=group.FirstOrDefault(s=>!selected.Any(x=>QuestionBank.ArtistIdentity(x.Artist)==QuestionBank.ArtistIdentity(s.Artist)||QuestionBank.Normalize(x.Title)==QuestionBank.Normalize(s.Title)));
+            if(next!=null)selected.Add(next);if(selected.Count==ArenaService.MusicQuestionCount)break;
         }
-        foreach(var song in songs){if(selected.Count==5)break;if(!selected.Any(x=>x.Id==song.Id||QuestionBank.Normalize(x.Title)==QuestionBank.Normalize(song.Title)))selected.Add(song);}
-        if(selected.Count!=5)throw new InvalidOperationException("Muzička biblioteka nije popunjena. Restartuj backend da uveze početni katalog.");
-        return Task.FromResult(selected.Select(s=>new ArenaQuestion("Koja pjesma se čuje?",s.Answers,"Muzičko finale","deezer:"+s.Id,s.Artist)).ToArray());
+        foreach(var song in songs){if(selected.Count==ArenaService.MusicQuestionCount)break;if(!selected.Any(x=>QuestionBank.ArtistIdentity(x.Artist)==QuestionBank.ArtistIdentity(song.Artist)||x.Id==song.Id||QuestionBank.Normalize(x.Title)==QuestionBank.Normalize(song.Title)))selected.Add(song);}
+        if(selected.Count!=ArenaService.MusicQuestionCount)throw new InvalidOperationException("Za muzičko finale potrebno je 10 različitih izvođača. Za offline igru pripremi više različitih izvođača dok imaš internet.");
+        return Task.FromResult(selected.Select(s=>new ArenaQuestion("Koji izvođač i pjesma se čuju?",s.Answers,"Muzičko finale","deezer:"+s.Id,s.Artist)).ToArray());
     }
     async Task<string?> PreviewAsync(long id, CancellationToken ct)
     {

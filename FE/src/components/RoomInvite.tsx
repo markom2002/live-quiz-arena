@@ -140,6 +140,7 @@ export default function RoomInvite({ code }: { code: string }) {
           " Internet pozivnica će se pojaviti kada se uključi internet igra."}
       </p>
       {note && <p role="status">{note}</p>}
+      {!loading && !internet && <p role="alert">Internet pozivnica nije dostupna. Ovaj link radi samo na istoj Wi-Fi mreži. Na računaru ponovo pokreni aplikaciju da pripremiš HTTPS link za mobilni internet.</p>}
     </section>
   );
 }

@@ -3,7 +3,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 const base=process.env.ARENA_TEST_URL||'http://192.168.1.8:5087';
-const local='http://localhost:5087';
+const local=process.env.ARENA_LOCAL_URL||'http://localhost:5087';
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 const host=await (await fetch(local+'/api/arena/rooms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Provera telefona'})})).json();
 assert(host.code);
@@ -34,7 +34,30 @@ try{
    await send('Page.navigate',{url:base+route});
    await waitFor('location.pathname==="/" && Boolean(document.querySelector(".hero-primary"))');
  }
- console.log('PASS phone joins through '+base+', same-origin API, ten categories, mobile layout and old pages redirect to the current home.');
+ await send('Page.navigate',{url:base+'/arena'});
+ await waitFor('Boolean(document.querySelector("input[autocomplete=nickname]"))');
+ await evaluate(`(()=>{const input=document.querySelector('input[autocomplete=nickname]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'Telefon domacin');input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+ await evaluate('document.querySelector("form button").click()');
+ await waitFor('Boolean(document.querySelector(".room-invite-panel"))');
+ const phoneHost=await evaluate('JSON.parse(sessionStorage.getItem("pugs-arena"))');
+ assert(phoneHost?.code);
+ const invite=await evaluate('document.querySelector(".invite-link-label input").value');
+ assert.equal(invite,base+'/arena?code='+phoneHost.code);
+ async function phoneCall(path,token,body){
+   const response=await fetch(base+'/api/arena/'+path,{method:'POST',headers:{'Content-Type':'application/json',...(token?{'X-Player-Token':token}:{})},body:JSON.stringify(body)});
+   assert.equal(response.status,200,path);return response.json();
+ }
+ const visitor=await phoneCall('rooms/'+phoneHost.code+'/join',null,{name:'Gost telefona'});
+ await phoneCall('rooms/'+phoneHost.code+'/vote',visitor.token,{categories:['Sport','Nauka']});
+ await waitFor('Array.from(document.querySelectorAll("button")).some(b=>b.textContent.includes("Pokreni partiju")&&!b.disabled)');
+ await evaluate('Array.from(document.querySelectorAll("button")).find(b=>b.textContent.includes("Pokreni partiju")).click()');
+ let started;
+ for(let i=0;i<100;i++){
+   const current=await(await fetch(base+'/api/arena/rooms/'+phoneHost.code,{headers:{'X-Player-Token':visitor.token}})).json();
+   if(current.phase==='question'){started=current;break;}await delay(200);
+ }
+ assert(started,'Phone host starts the game through its browser');
+ console.log('PASS mobile browser: joins invitation, creates room, shares HTTPS link and starts game with another player through '+base);
 }finally{
  socket?.close();browser.kill();
  await fetch(local+'/api/arena/rooms/'+host.code+'/leave',{method:'POST',headers:{'Content-Type':'application/json','X-Player-Token':host.token},body:'{}'});

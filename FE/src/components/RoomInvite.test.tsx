@@ -21,6 +21,7 @@ test("desktop invitation resolves to a LAN address instead of localhost", async 
   expect(
     screen.getByRole("button", { name: "Preko interneta" }),
   ).toBeDisabled();
+  expect(screen.getByRole('alert')).toHaveTextContent('Ovaj link radi samo na istoj Wi-Fi mreži');
 });
 test("active internet invitation is preferred and can switch back to Wi-Fi", async () => {
   global.fetch = jest

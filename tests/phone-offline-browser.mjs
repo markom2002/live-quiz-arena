@@ -1,7 +1,7 @@
 import {spawn} from 'node:child_process';import fs from 'node:fs/promises';import path from 'node:path';import assert from 'node:assert/strict';
 const base=process.env.ARENA_TEST_URL||'http://localhost:5087',delay=ms=>new Promise(r=>setTimeout(r,ms)),useMap=process.env.TEST_MAP_ROUND==='1';
 const categories=process.env.TEST_MIN_CATEGORIES==='1'?['Igrice',...(useMap?['Pronađi na mapi']:['Sport'])]:['Geografija','Sport','Film i serije','Nauka',...(useMap?['Pronađi na mapi']:[])];
-const totalQuestions=10+categories.length*5,mapIndex=5+(categories.length-1)*5;
+const totalQuestions=15+categories.length*5,mapIndex=5+(categories.length-1)*5;
 const browser=spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',['--headless','--disable-gpu','--no-first-run','--remote-debugging-port=9340','--user-data-dir='+path.resolve('.qa/phone-p2p-profile-'+Date.now()),'about:blank'],{windowsHide:true,stdio:'ignore'});const sockets=[];
 async function connect(target){const socket=new WebSocket(target.webSocketDebuggerUrl);sockets.push(socket);await new Promise((resolve,reject)=>{socket.onopen=resolve;socket.onerror=reject;});let id=0;const pending=new Map();socket.onmessage=e=>{const d=JSON.parse(e.data);if(pending.has(d.id)){const p=pending.get(d.id);pending.delete(d.id);d.error?p.reject(Error(JSON.stringify(d.error))):p.resolve(d.result);}};return(method,params={})=>new Promise((resolve,reject)=>{const n=++id;pending.set(n,{resolve,reject});socket.send(JSON.stringify({id:n,method,params}));});}
 const evaluate=async(send,expression)=>(await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true})).result?.value;

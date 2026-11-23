@@ -30,6 +30,8 @@ type Props = {
   code: string;
   token: string;
   onAgain: () => void;
+  totalQuestions?: number;
+  songBlob?: Blob;
 };
 const API = process.env.NODE_ENV==='development'?(process.env.REACT_APP_API_URL||'').replace(/\/$/,''):'';
 export default function WinnerCelebration({
@@ -40,6 +42,8 @@ export default function WinnerCelebration({
   code,
   token,
   onAgain,
+  totalQuestions,
+  songBlob,
 }: Props) {
   const [sound, setSound] = useState<
     "loading" | "blocked" | "playing" | "paused" | "ended" | "error"
@@ -54,7 +58,7 @@ export default function WinnerCelebration({
     let playback: VictoryPlayback | null = null;
     const controller = new AbortController();
     setSound("loading");
-    const cached = cachedMusicPreview(code, token, songIndex);
+    const cached = songBlob || cachedMusicPreview(code, token, songIndex);
     const load = cached
       ? Promise.resolve(cached)
       : fetch(`${API}/api/arena/rooms/${code}/victory-audio`, {
@@ -95,7 +99,7 @@ export default function WinnerCelebration({
       playback?.dispose();
       audio.current = null;
     };
-  }, [code, token, songIndex]);
+  }, [code, token, songIndex,songBlob]);
   function toggle() {
     const player = audio.current;
     if (!player) return;
@@ -168,7 +172,7 @@ export default function WinnerCelebration({
               <b>
                 {p.score ?? 0} <small>poena</small>
               </b>
-              <em>{p.correct ?? 0}/30 tačnih</em>
+              <em>{p.correct ?? 0}{totalQuestions?`/${totalQuestions}`:""} tačnih</em>
             </div>
           ))}
         </div>
@@ -245,7 +249,7 @@ export default function WinnerCelebration({
         <p className="victory-personal">
           {host
             ? "Vodio/la si odličnu kviz večer."
-            : `Tvoj učinak: ${mine?.score ?? 0} poena · ${mine?.correct ?? 0}/30 tačnih odgovora.`}
+            : `Tvoj učinak: ${mine?.score ?? 0} poena · ${mine?.correct ?? 0}${totalQuestions?`/${totalQuestions}`:""} tačnih odgovora.`}
         </p>
         <button className="arena-primary victory-again" onClick={onAgain}>
           Još jedna runda slave ↗

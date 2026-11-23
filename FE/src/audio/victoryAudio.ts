@@ -2,6 +2,7 @@ import {
   chooseCelebrationSegment,
   CelebrationSegment,
 } from "./celebrationSegment";
+import {chooseQuestionSegment} from './questionSegment';
 let context: AudioContext | null = null;
 function getContext() {
   if (!context || context.state === "closed") {
@@ -167,9 +168,7 @@ export async function createQuestionPlayback(
 ) {
   const ctx = getContext();
   const buffer = await ctx.decodeAudioData(await blob.arrayBuffer());
-  const samples=buffer.getChannelData(0), step=Math.max(1,Math.floor(buffer.sampleRate*0.02));
-  let onset=0;
-  for(let i=0;i<samples.length;i+=step){let power=0;for(let j=i;j<Math.min(i+step,samples.length);j++)power+=samples[j]*samples[j];if(Math.sqrt(power/step)>0.015){onset=Math.max(0,i/buffer.sampleRate-0.03);break;}}
+  const segment=chooseQuestionSegment(buffer.getChannelData(0),buffer.sampleRate);
   const gain = ctx.createGain();
   gain.gain.value = 0.85;
   gain.connect(ctx.destination);
@@ -195,7 +194,7 @@ export async function createQuestionPlayback(
       if (duration <= 0) { onEnded(); return; }
       const node = ctx.createBufferSource();
       node.buffer = buffer;
-      node.loop = true;node.loopStart=onset;node.loopEnd=buffer.duration;
+      node.loop = true;node.loopStart=segment.start;node.loopEnd=segment.start+segment.duration;
       node.connect(gain);
       source = node;
       gain.gain.cancelScheduledValues(ctx.currentTime);
@@ -203,7 +202,7 @@ export async function createQuestionPlayback(
       gain.gain.setValueAtTime(0.85, ctx.currentTime + Math.max(0, duration - 0.25));
       gain.gain.linearRampToValueAtTime(0, ctx.currentTime + duration);
       node.onended = () => { if (source === node) { source = null; node.disconnect(); onEnded(); } };
-      node.start(0, onset + offset % Math.max(0.01,buffer.duration-onset), duration);
+      node.start(0, segment.start + offset % Math.max(0.01,segment.duration), duration);
     },
     pause,
     dispose() { disposed = true; pause(); gain.disconnect(); },

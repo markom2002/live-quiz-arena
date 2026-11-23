@@ -14,7 +14,7 @@ Multiplayer kviz za računar i telefon: napravi sobu, podeli PIN ili QR kod i ta
 | Izbor oblasti | Svaki takmičar potvrđuje najmanje dve oblasti; sve potvrđene oblasti ulaze u partiju |
 | Baza znanja | 2.250 tekstualnih pitanja, devet oblasti, pet nivoa težine i izbor koji podstiče raznovrsnost |
 | Mapa sveta | 50 lokacija, pomeranje i uvećavanje mape, bodovi prema udaljenosti |
-| Muzičko finale | Pet pitanja iz kataloga od 813 domaćih hitova, uz prepoznavanje naslova ili izvođača |
+| Muzičko finale | Deset pitanja iz kataloga od 813 domaćih hitova, uz prepoznavanje naslova ili izvođača |
 | Voditelj | Može voditi partiju van konkurencije ili uključiti „Igram sa ekipom“ |
 | Rezultati uživo | Serverski tajmer, zaključavanje odgovora, bodovanje i konačan poredak |
 | Instalacija | Desktop prečica i instalabilna web aplikacija za telefon preko HTTPS-a |
@@ -38,9 +38,19 @@ Snimci su napravljeni u stvarnoj aplikaciji. Izbor oblasti i mapa koriste izolov
 2. Igrači ulaze sa svojim nadimkom i potvrđuju najmanje dve oblasti. Voditelj uključuje „Igram sa ekipom“ ako želi da se takmiči.
 3. Partija počinje sa pet Kaladont pitanja. Svaka izabrana oblast zatim dobija pet pitanja; više glasova određuje redosled oblasti.
 4. Ako je mapa izabrana, igra se pre muzičkog finala. Svaki igrač postavlja i potvrđuje svoju oznaku; cilj i tuđi odgovori otkrivaju se po isteku vremena.
-5. Pet muzičkih pitanja zatvara partiju, a zatim se prikazuje konačan poredak i proglašenje pobednika.
+5. Deset muzičkih pitanja sa deset različitih izvođača zatvara partiju. Konačan poredak prati pjesma koju je pobjednik najbrže prepoznao, uključujući priznate djelimične pogotke.
 
-Partija ima **20–60 pitanja**, zavisno od izabranih oblasti. Vreme za obična pitanja je 10, 15 ili 20 sekundi; mapa traje 30 sekundi, a muzika dobija dodatnih pet sekundi. Za obična pitanja važe tačnost i bonus za brzinu, a za mapu udaljenost od cilja.
+Partija ima **25–65 pitanja**, zavisno od izabranih oblasti. Vreme za obična pitanja je 10, 15 ili 20 sekundi; mapa traje 30 sekundi, a muzika uvijek traje 25 sekundi. Tačan puni odgovor donosi 100 poena i do 50 bonusa samo u prvoj polovini tajmera, bez hinta. U muzici izvođač i naziv pjesme zajedno donose 100 osnovnih poena; samo pjesma ili izvođač donose 50; ime ili prezime po 25, a poznati nadimci poput Cece i Džeja 50. Mapa se boduje prema udaljenosti.
+
+Pored tekstualnog pitanja može se kupiti prvi hint za 15 i drugi za dodatnih 40 poena, ako igrač ima dovoljno poena. Prvi otkriva približno trećinu slova, zaokruženu na najbliži cijeli broj, a drugi ukupno dvije trećine, zaokružene naniže. Za kratke odgovore do 4 slova drugi hint otkriva sve osim jednog slova: za 4 slova to je 1 pa 3; za 7 slova 2 pa 4; za 8 slova 3 pa 5. Razmaci i interpunkcija ne ulaze u broj slova. Pozicije su iste za sve igrače, a drugi hint zadržava prethodno otkrivena slova. Hint ne otkriva cijeli odgovor i isključuje bonus samo za to pitanje. Povratak u Arenu u istom browseru vraća igrača u aktivan meč sa sačuvanim poenima; propuštena pitanja ne donose poene.
+
+Muzički isječci preskaču početni dio dužih snimaka i ponavljaju kasniju muzičku frazu; verzije označene kao instrumental/karaoke ne ulaze u izbor. Deezer ne označava vokalne dionice, pa ovaj izbor nije potvrda da svaki isječak sadrži stihove.
+
+Na svakom pitanju dugme **Dalje** zaključava preskakanje za 0 poena i čeka ostale igrače. Kupljeni hintovi se i dalje naplaćuju. Kada svi takmičari pošalju odgovor ili preskoče, pitanje se odmah zatvara: tačan odgovor prikazuje se dvije sekunde, pa počinje sljedeće pitanje. Voditelj van konkurencije ne zadržava prelazak. Pravilo važi i za mapu, muziku i direktnu offline igru.
+
+Odgovori prihvataju uobičajene padežne oblike i kratke opisne dodatke povezane s pitanjem: „Nemanjići” priznaje i „dinastija Nemanjića”, „Lisabon” priznaje „u gradu Lisabonu”, a „Neretva” priznaje „na Neretvi”. Sadržajne riječi, brojevi i imena porede se odvojeno, uz postojeće alternativne odgovore iz baze. Isto pravilo važi u lajv i direktnoj offline igri. Muzički odgovori zadržavaju razliku između punog naslova i djelimičnih pogodaka.
+
+Za djelimičan višerječni odgovor dodjeljuje se 25–75 poena u koracima od 25, prema udjelu prepoznatih sadržajnih riječi. Odgovor mora sadržati završni pojam, a sve poslate sadržajne riječi moraju odgovarati prihvaćenom odgovoru. „Indukcija” za „elektromagnetna indukcija” donosi 50 poena. Djelimični odgovori nemaju bonus za brzinu i ne povećavaju broj potpuno tačnih odgovora. Puni i prihvaćeni ekvivalentni odgovori koriste redovno bodovanje. Pravilo djelimičnog tekstualnog odgovora primjenjuje se i u direktnoj offline igri; muzika koristi svoje postojeće bodovanje naslova i izvođača.
 
 ## Pokretanje na Windows računaru
 
@@ -62,6 +72,12 @@ Zatim otvori desktop aplikaciju **Live Quiz Arena**. Ona proverava SQL Express, 
 Desktop se otvara na `http://localhost:5087/`. **Telefon koristi link ili QR iz čekaonice**, jer `localhost` na telefonu označava sam telefon. Zatvaranje prozora aplikacije ne zaustavlja server. Logovi pokretača su u `.qa/launcher-*.log`.
 
 ## Tri načina igranja
+
+Za stalnu internet adresu i igru sa telefona dok je kućni računar ugašen pripremljen je [paket za hosting](docs/HOSTING.md). Taj hosting još nije aktiviran; postojeće trycloudflare pozivnice i dalje zahtevaju uključen lokalni računar.
+
+Za igranje sa telefona pokreni `Pokreni internet.cmd` iz ove kopije aplikacije. Pokretač preskače portove koje koriste druge kopije i proverava identitet servera. Kada dobije HTTPS adresu, otvara je u browseru: istu adresu otvori na telefonu, napravi sobu i podeli pozivnicu iz čekaonice. Instalacija nije potrebna za ulazak i igranje.
+
+Internet veza se nadgleda i nakon više uzastopnih neuspešnih provera tunel se ponovo priprema. Ako se adresa promeni, podeli novu pozivnicu iz čekaonice. Ranije instalirana aplikacija na staroj adresi treba ponovo da se doda sa aktuelnog HTTPS linka. `stop-internet.ps1` zaustavlja i automatsko obnavljanje veze.
 
 | Režim | Šta je potrebno |
 | --- | --- |
@@ -115,7 +131,18 @@ npm.cmd --prefix FE test -- --watchAll=false --runInBand
 npm.cmd --prefix FE run build
 ```
 
-Frontend trenutno ima **52 testa u 16 test paketa**. Serverske provere pokrivaju bodovanje, dozvole, tajmere, izbor oblasti, cele partije, mapu i proveru internet pozivnice.
+Frontend trenutno ima **258 testova u 19 test paketa**. Serverske provere pokrivaju bodovanje, dozvole, tajmere, izbor oblasti, cele partije, mapu, preskakanje, prelazak čim svi završe i proveru internet pozivnice. Hintovi se provjeravaju za dužine od 1 do 512 i za svaki odgovor u bazi; isto pravilo automatski važi i za duže odgovore. Hint se bira malom ikonicom sa oznakom nivoa i cijenom u opisu; broj slova odgovora nije prikazan.
+
+Muzički hintovi prikazuju izvođača i pjesmu odvojeno: prvi otkriva 40%, a drugi ukupno 75% slova svakog dijela, zaokruženo naviše. U svakom dijelu ostaje najmanje jedno skriveno slovo. Cijene ostaju 15 pa dodatnih 40 poena. Poznati nadimci poput Cece i Džeja zamjenjuju puno ime izvođača; za Acu Lukasa traži se „Aca Lukas” za svih 50 poena izvođača. „Džej Slavija” donosi 100 osnovnih poena, dok „Džej” ili „Slavija” donosi 50. Bonus opada od 50 do 0 tokom prve polovine tajmera, pa za muziku od 25 sekundi prestaje na 12,5 sekundi.
+
+Za izolovanu browser provjeru povratka u meč, dugih hintova, naplate, bodovanja i pobjedničke pjesme:
+
+```powershell
+dotnet build tests/MapChecks/MapChecks.csproj -o .qa/map-rules-checks -p:UseAppHost=false
+node tests/quiz-requirements-browser.mjs
+```
+
+Potrebni su prethodni frontend build, Edge i najmanje deset pripremljenih lokalnih MP3 isječaka. Test koristi zasebnu sobu i server na portu 5196, mobilni prikaz od 390 px i čuva slike u `.qa/requirements-*-phone.png`. Ne potvrđuje sadržaj stihova u cijelom muzičkom katalogu.
 
 Za stvarni ulazak kroz mobilni browser, uz pokrenut desktop server i lokalno instaliran Edge:
 

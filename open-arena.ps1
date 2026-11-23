@@ -3,7 +3,26 @@ $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 $logDir = Join-Path $root '.qa'
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
-$mutex = New-Object Threading.Mutex($false, 'Local\SkockoArenaLauncher5087')
+$hasher = [Security.Cryptography.SHA256]::Create()
+try { $installationId = ([BitConverter]::ToString($hasher.ComputeHash([Text.Encoding]::UTF8.GetBytes(([IO.Path]::GetFullPath((Join-Path $root 'BE'))).TrimEnd('\').ToUpperInvariant())))).Replace('-', '') }
+finally { $hasher.Dispose() }
+function Test-Installation($health) { return $health.ok -and $health.installationId -eq $installationId }
+if (-not $PSBoundParameters.ContainsKey('Port')) {
+    for ($attempt=0; $attempt -lt 10; $attempt++) {
+        try { $existingHealth=Invoke-RestMethod "http://localhost:$Port/api/arena/health" -TimeoutSec 10 }
+        catch {
+            $portProbe=New-Object Net.Sockets.TcpClient
+            try {
+                $portBusy=$portProbe.ConnectAsync('127.0.0.1',$Port).Wait(1000) -and $portProbe.Connected
+            } catch { $portBusy=$false } finally { $portProbe.Dispose() }
+            if ($portBusy) { $Port++; continue }
+            break
+        }
+        if (Test-Installation $existingHealth) { break }
+        $Port++
+    }
+}
+$mutex = New-Object Threading.Mutex($false, "Local\SkockoArenaLauncher$Port")
 $locked = $false
 try {
     try { $locked = $mutex.WaitOne(0) }
@@ -11,7 +30,8 @@ try {
     if (-not $locked) {
         Write-Host 'Prethodno pokretanje je jos u toku. Provjeravam server...'
         try {
-            $null = Invoke-RestMethod "http://localhost:$Port/api/arena/connection" -TimeoutSec 5
+            $health = Invoke-RestMethod "http://localhost:$Port/api/arena/health" -TimeoutSec 5
+            if (-not (Test-Installation $health)) { throw 'Port koristi druga kopija aplikacije.' }
             Start-Process "http://localhost:$Port/"
             Write-Host 'Kviz je otvoren u browseru.'
             return
@@ -50,7 +70,11 @@ try {
         if($LASTEXITCODE -ne 0){throw 'Backend build nije uspio.'}
     }
     $ready = $false
-    try { $null = Invoke-RestMethod "$url/api/arena/health" -TimeoutSec 5; $ready = $true } catch {}
+    try { $health = Invoke-RestMethod "$url/api/arena/health" -TimeoutSec 5 } catch { $health = $null }
+    if ($health -and -not (Test-Installation $health)) {
+        throw "Port $Port koristi druga ili starija kopija aplikacije. Pokreni ovu kopiju sa -Port 5088 ili zatvori prethodni server."
+    }
+    $ready = $health -and (Test-Installation $health)
     if (-not $ready) {
         Write-Host 'Pokrecem server. Prvo pokretanje moze potrajati nekoliko minuta...'
         $exe = Join-Path $root 'BE\bin\Debug\net8.0\BE.exe'
@@ -82,7 +106,7 @@ try {
         }
         $deadline = [DateTime]::UtcNow.AddSeconds(180)
         do {
-            try { $null = Invoke-RestMethod "$url/api/arena/health" -TimeoutSec 5; $ready = $true } catch { Start-Sleep -Milliseconds 700 }
+            try { $health = Invoke-RestMethod "$url/api/arena/health" -TimeoutSec 5; $ready = Test-Installation $health } catch { Start-Sleep -Milliseconds 700 }
             if ($server -and $server.HasExited) { throw 'Backend se ugasio. Detalji: .qa\launcher-server-error.log' }
         } until ($ready -or [DateTime]::UtcNow -ge $deadline)
         if (-not $ready) { throw 'Server nije spreman nakon 180 sekundi. Provjeri .qa logove.' }
@@ -92,6 +116,7 @@ try {
         if(-not $LocalOnly){
         & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'start-internet.ps1') -Port $Port
         if ($LASTEXITCODE -ne 0) { throw 'HTTPS veza nije dostupna.' }
+        $null = Start-Process powershell.exe -WindowStyle Hidden -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File',"`"$(Join-Path $root 'watch-internet.ps1')`"",'-Port',"$Port") -PassThru
         $connection = Invoke-RestMethod "$url/api/arena/connection" -TimeoutSec 5
         }
     } catch { Write-Warning 'Internet link nije dostupan. Lokalna igra i dalje radi.' }

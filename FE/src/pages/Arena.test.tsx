@@ -5,8 +5,76 @@ import Arena from "./Arena";
 
 beforeEach(() => {
   sessionStorage.clear();
-  localStorage.removeItem("skocko-session");
+  localStorage.clear();
   jest.restoreAllMocks();
+});
+
+const activeState=()=>({
+  code:'123456',phase:'question',index:7,seconds:20,totalQuestions:25,
+  deadline:new Date(Date.now()+20000).toISOString(),serverNow:new Date().toISOString(),
+  me:'Ana',isHost:false,votes:[],selected:['Sport','Nauka'],categories:[],musicCount:10,
+  question:{text:'Koji je glavni grad Portugala?',category:'Sport',audioUrl:null},
+  submitted:false,players:[{name:'Ana',host:false,score:200,correct:1,voted:true,answered:false}],
+  hint:{level:0,maxLevel:2,mask:null,nextCost:15,balance:200,bonusEligible:true,totalLetters:7,revealedLetters:0,nextRevealLetters:2},
+});
+test('reopening the arena without a PIN restores the player from durable storage',async()=>{
+  localStorage.setItem('pugs-arena',JSON.stringify({code:'123456',token:'returning-player'}));
+  global.fetch=jest.fn().mockResolvedValue({ok:true,json:async()=>activeState()});
+  const view=render(<MemoryRouter initialEntries={['/arena']}><Arena/></MemoryRouter>);
+  expect(await screen.findByText('Koji je glavni grad Portugala?')).toBeInTheDocument();
+  expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('/rooms/123456'),expect.objectContaining({headers:expect.objectContaining({'X-Player-Token':'returning-player'})}));
+  expect(screen.getByText('200')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:/Napusti/}));
+  expect(localStorage.getItem('pugs-arena')).toContain('returning-player');
+  fireEvent.click(screen.getByRole('button',{name:/Vrati se u meč/}));
+  expect(await screen.findByText('Koji je glavni grad Portugala?')).toBeInTheDocument();
+  view.unmount();
+});
+test('hint purchase uses the current question and shows only the server-provided letters',async()=>{
+  localStorage.setItem('pugs-arena',JSON.stringify({code:'123456',token:'hint-player'}));
+  const next={...activeState(),hint:{...activeState().hint,mask:null as string|null}};
+  global.fetch=jest.fn().mockImplementation(async(url,options)=>{
+    if(String(url).endsWith('/hint')){
+      expect(JSON.parse(options.body)).toEqual({index:7,level:1});
+      next.hint={level:1,maxLevel:2,mask:'L＿＿a＿＿＿',nextCost:40,balance:185,bonusEligible:false,totalLetters:7,revealedLetters:2,nextRevealLetters:4};
+      next.players[0].score=185;
+      return {ok:true,json:async()=>({ok:true})};
+    }
+    return {ok:true,json:async()=>JSON.parse(JSON.stringify(next))};
+  });
+  const view=render(<MemoryRouter initialEntries={['/arena']}><Arena/></MemoryRouter>);
+  const hint=await screen.findByRole('button',{name:/Hint 1.*15/});
+  await waitFor(()=>expect(hint).toBeEnabled());
+  fireEvent.click(hint);
+  expect(await screen.findByLabelText('Otkrivena slova')).toHaveTextContent('L＿＿a＿＿＿');
+  expect(screen.getByRole('button',{name:/Hint 2.*40/})).toBeEnabled();
+  expect(screen.queryByText(/Otkriveno.*slova/)).not.toBeInTheDocument();
+  expect(screen.getByText(/Pomoć korišćena/)).toBeInTheDocument();
+  view.unmount();
+});
+test.each([false,true])('Dalje locks an unanswered question and waits for the others (map: %s)',async(isMap)=>{
+  localStorage.setItem('pugs-arena',JSON.stringify({code:'123456',token:'skip-player'}));
+  let skipped=false;
+  global.fetch=jest.fn().mockImplementation(async(url,options)=>{
+    if(String(url).endsWith('/skip')){expect(JSON.parse(options.body)).toEqual({index:7});skipped=true;return {ok:true,json:async()=>({ok:true})};}
+    return {ok:true,json:async()=>({...activeState(),submitted:skipped,skipped,
+      question:{...activeState().question,isMap},players:activeState().players.map(p=>({...p,answered:skipped,skipped}))})};
+  });
+  const view=render(<MemoryRouter initialEntries={['/arena']}><Arena/></MemoryRouter>);
+  const button=await screen.findByRole('button',{name:/Dalje/});await waitFor(()=>expect(button).toBeEnabled());
+  fireEvent.click(button);
+  expect(await screen.findByText('PITANJE JE PRESKOČENO')).toBeInTheDocument();
+  expect(screen.getByText('Čekamo ostale igrače.')).toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:/Dalje/})).not.toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:/Hint 1/})).not.toBeInTheDocument();
+  expect(screen.getByText('200')).toBeInTheDocument();view.unmount();
+});
+test('a spectator host has no Dalje control',async()=>{
+  localStorage.setItem('pugs-arena',JSON.stringify({code:'123456',token:'spectator'}));
+  global.fetch=jest.fn().mockResolvedValue({ok:true,json:async()=>({...activeState(),isHost:true,hostParticipates:false})});
+  const view=render(<MemoryRouter initialEntries={['/arena']}><Arena/></MemoryRouter>);
+  expect(await screen.findByText('Ekipa je na potezu.')).toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:/Dalje/})).not.toBeInTheDocument();view.unmount();
 });
 test("PIN invitations open the join form and preserve the PIN", () => {
   render(

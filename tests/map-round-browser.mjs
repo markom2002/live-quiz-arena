@@ -12,7 +12,6 @@ for(const p of[player,other])await api(`/api/arena/rooms/${host.code}/vote`,p,{c
 await api(`/api/arena/rooms/${host.code}/start`,host,{});await api('/test/advance/629',null,{});
 const first=await api(`/api/arena/rooms/${host.code}`,player);assert.equal(first.index,25);assert.equal(first.map.target,null);
 const secret=(await api(`/test/room/${host.code}`,host)).target;
-await api(`/api/arena/rooms/${host.code}/map-answer`,other,{index:25,latitude:secret.latitude,longitude:secret.longitude});
 const output=path.resolve('.qa/map-round');await mkdir(output,{recursive:true});
 const browser=spawn('C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',['--headless','--disable-gpu','--no-first-run','--remote-debugging-port=9349','--user-data-dir='+path.join(output,'browser-'+Date.now()),'about:blank'],{windowsHide:true,stdio:'ignore'});
 let socket;
@@ -42,7 +41,8 @@ try{
  assert(Math.abs(locked.map.guess.latitude-secret.latitude)<.1&&Math.abs(locked.map.guess.longitude-secret.longitude)<.1,'Touch selects the intended geographic coordinate');
  assert.equal(await evaluate('Boolean(document.querySelector("[data-testid=map-target]"))'),false);
  const active=await send('Page.captureScreenshot',{format:'png'});await writeFile(path.join(output,'phone-locked.png'),Buffer.from(active.data,'base64'));
- await api('/test/advance/30',null,{});await waitFor('Boolean(document.querySelector("[data-testid=map-target]"))');
+ await api(`/api/arena/rooms/${host.code}/map-answer`,other,{index:25,latitude:secret.latitude,longitude:secret.longitude});
+ await api('/test/advance/2',null,{});await waitFor('Boolean(document.querySelector("[data-testid=map-target]"))');
  assert.equal(await evaluate('document.querySelectorAll(".map-result-list li").length'),2);
  assert(await evaluate('document.querySelector(".map-result").textContent.includes("+150")'));
  const photo=await send('Page.captureScreenshot',{format:'png'});await writeFile(path.join(output,'phone-reveal.png'),Buffer.from(photo.data,'base64'));

@@ -8,6 +8,7 @@ namespace BE.Arena;
 public sealed class ArenaConnectionInfo(IConfiguration config,IWebHostEnvironment env,IHttpClientFactory clients)
 {
     public string InstanceId { get; } = Guid.NewGuid().ToString("N");
+    public string InstallationId { get; } = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Path.GetFullPath(env.ContentRootPath).TrimEnd(Path.DirectorySeparatorChar).ToUpperInvariant())));
     readonly SemaphoreSlim probeGate=new(1,1);
     string? checkedCandidate,reachableUrl;
     DateTimeOffset nextProbe;

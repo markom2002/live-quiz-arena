@@ -1,0 +1,841 @@
+[
+  {
+    "text": "Kako se zove porodica srednjovekovnih srpskih vladara?",
+    "answers": [
+      "Nemanjići"
+    ],
+    "answer": "dinastija nemanjica",
+    "correct": true
+  },
+  {
+    "text": "Kako se zove porodica srednjovekovnih srpskih vladara?",
+    "answers": [
+      "Nemanjići"
+    ],
+    "answer": "Nemanjićima",
+    "correct": true
+  },
+  {
+    "text": "Kako se zove porodica srednjovekovnih srpskih vladara?",
+    "answers": [
+      "Nemanjići"
+    ],
+    "answer": "porodica Nemanjića",
+    "correct": true
+  },
+  {
+    "text": "Kako se zove porodica srednjovekovnih srpskih vladara?",
+    "answers": [
+      "Nemanjići"
+    ],
+    "answer": "srpska dinastija Nemanjića",
+    "correct": true
+  },
+  {
+    "text": "Koja dinastija je vladala Srbijom?",
+    "answers": [
+      "Nemanjić"
+    ],
+    "answer": "dinastije Nemanjića",
+    "correct": true
+  },
+  {
+    "text": "Koja dinastija je vladala Srbijom?",
+    "answers": [
+      "Obrenovići"
+    ],
+    "answer": "dinastija Obrenovića",
+    "correct": true
+  },
+  {
+    "text": "Koja dinastija je vladala Srbijom?",
+    "answers": [
+      "Karađorđevići"
+    ],
+    "answer": "dinastija Karadjordjevica",
+    "correct": true
+  },
+  {
+    "text": "Koja dinastija je vladala Rusijom?",
+    "answers": [
+      "Romanovi"
+    ],
+    "answer": "dinastija Romanova",
+    "correct": true
+  },
+  {
+    "text": "Koji je glavni grad Portugala?",
+    "answers": [
+      "Lisabon"
+    ],
+    "answer": "grad Lisabon",
+    "correct": true
+  },
+  {
+    "text": "Koji je glavni grad Portugala?",
+    "answers": [
+      "Lisabon"
+    ],
+    "answer": "u gradu Lisabonu",
+    "correct": true
+  },
+  {
+    "text": "Koji je glavni grad Portugala?",
+    "answers": [
+      "Lisabon"
+    ],
+    "answer": "glavni grad Lisabon",
+    "correct": true
+  },
+  {
+    "text": "Koji je glavni grad Portugala?",
+    "answers": [
+      "Lisabon"
+    ],
+    "answer": "mislim da je Lisabon",
+    "correct": true
+  },
+  {
+    "text": "Koji je glavni grad Portugala?",
+    "answers": [
+      "Lisabon"
+    ],
+    "answer": "Odgovor je Lisabon.",
+    "correct": true
+  },
+  {
+    "text": "Koji je glavni grad Italije?",
+    "answers": [
+      "Rim"
+    ],
+    "answer": "u Rimu",
+    "correct": true
+  },
+  {
+    "text": "Koji je glavni grad Francuske?",
+    "answers": [
+      "Pariz"
+    ],
+    "answer": "Pariza",
+    "correct": true
+  },
+  {
+    "text": "Koja rijeka protiče kroz Mostar?",
+    "answers": [
+      "Neretva"
+    ],
+    "answer": "rijeka Neretva",
+    "correct": true
+  },
+  {
+    "text": "Koja rijeka protiče kroz Mostar?",
+    "answers": [
+      "Neretva"
+    ],
+    "answer": "reka Neretve",
+    "correct": true
+  },
+  {
+    "text": "Koja rijeka protiče kroz Mostar?",
+    "answers": [
+      "Neretva"
+    ],
+    "answer": "na Neretvi",
+    "correct": true
+  },
+  {
+    "text": "Na kom kontinentu je Argentina?",
+    "answers": [
+      "Južna Amerika"
+    ],
+    "answer": "u Južnoj Americi",
+    "correct": true
+  },
+  {
+    "text": "Koji grad je poznat po Petrovaradinskoj tvrđavi?",
+    "answers": [
+      "Novi Sad"
+    ],
+    "answer": "u Novom Sadu",
+    "correct": true
+  },
+  {
+    "text": "Koji klub nosi crveno-bijele boje?",
+    "answers": [
+      "Crvena zvezda"
+    ],
+    "answer": "Crvenoj zvezdi",
+    "correct": true
+  },
+  {
+    "text": "Ko je napisao Na Drini ćuprija?",
+    "answers": [
+      "Ivo Andrić"
+    ],
+    "answer": "Ive Andrića",
+    "correct": true
+  },
+  {
+    "text": "Kako se zove osoba?",
+    "answers": [
+      "Ana"
+    ],
+    "answer": "Ane",
+    "correct": true
+  },
+  {
+    "text": "Koji srpski vladar je osnovao dinastiju Nemanjića?",
+    "answers": [
+      "Stefan Nemanja"
+    ],
+    "answer": "Stefana Nemanje",
+    "correct": true
+  },
+  {
+    "text": "Ko je izumitelj?",
+    "answers": [
+      "Nikola Tesla"
+    ],
+    "answer": "Nikole Tesle",
+    "correct": true
+  },
+  {
+    "text": "Koja planeta je crvena?",
+    "answers": [
+      "Mars"
+    ],
+    "answer": "planeta Mars",
+    "correct": true
+  },
+  {
+    "text": "Koja sila nas drži na površini Zemlje?",
+    "answers": [
+      "Gravitacija"
+    ],
+    "answer": "sila gravitacije",
+    "correct": true
+  },
+  {
+    "text": "Koji proces omogućava biljkama stvaranje hrane?",
+    "answers": [
+      "Fotosinteza"
+    ],
+    "answer": "proces fotosinteze",
+    "correct": true
+  },
+  {
+    "text": "Koje godine je pao Berlinski zid?",
+    "answers": [
+      "1989"
+    ],
+    "answer": "u 1989. godini",
+    "correct": true
+  },
+  {
+    "text": "Koliko igrača ima tim?",
+    "answers": [
+      "11",
+      "jedanaest"
+    ],
+    "answer": "broj 11",
+    "correct": true
+  },
+  {
+    "text": "Koja se zvijezda nalazi u središtu Sunčevog sistema?",
+    "answers": [
+      "Sunce"
+    ],
+    "answer": "Sunca",
+    "correct": true
+  },
+  {
+    "text": "Koji jezik daje strukturu web stranici?",
+    "answers": [
+      "HTML"
+    ],
+    "answer": "u HTMLu",
+    "correct": true
+  },
+  {
+    "text": "Koja porodica je vladala Srbijom?",
+    "answers": [
+      "Nemanjići"
+    ],
+    "answer": "dinastija Obrenovića",
+    "correct": false
+  },
+  {
+    "text": "Koja porodica je vladala Srbijom?",
+    "answers": [
+      "Nemanjići"
+    ],
+    "answer": "Nemanja",
+    "correct": false
+  },
+  {
+    "text": "Koja porodica je vladala Srbijom?",
+    "answers": [
+      "Nemanjići"
+    ],
+    "answer": "Nemanjići ili Obrenovići",
+    "correct": false
+  },
+  {
+    "text": "Koja porodica je vladala Srbijom?",
+    "answers": [
+      "Nemanjići"
+    ],
+    "answer": "nisu Nemanjići",
+    "correct": false
+  },
+  {
+    "text": "Koja porodica je vladala Srbijom?",
+    "answers": [
+      "Nemanjići"
+    ],
+    "answer": "Nemanjići, Karađorđevići",
+    "correct": false
+  },
+  {
+    "text": "Ko je osnovao dinastiju?",
+    "answers": [
+      "Stefan Nemanja"
+    ],
+    "answer": "Stefan Nemanjić",
+    "correct": false
+  },
+  {
+    "text": "Ko je prvi krunisan za kralja?",
+    "answers": [
+      "Stefan Nemanjić"
+    ],
+    "answer": "Stefan Nemanja",
+    "correct": false
+  },
+  {
+    "text": "Koji je glavni grad Francuske?",
+    "answers": [
+      "Pariz"
+    ],
+    "answer": "rijeka Pariz",
+    "correct": false
+  },
+  {
+    "text": "Kako se zove ovaj film?",
+    "answers": [
+      "Grad bogova"
+    ],
+    "answer": "bogova",
+    "correct": false
+  },
+  {
+    "text": "Kako se zove država?",
+    "answers": [
+      "Severna Koreja"
+    ],
+    "answer": "Koreja",
+    "correct": false
+  },
+  {
+    "text": "Koji je glavni grad Francuske?",
+    "answers": [
+      "Pariz"
+    ],
+    "answer": "Pari",
+    "correct": false
+  },
+  {
+    "text": "Koji je glavni grad Francuske?",
+    "answers": [
+      "Pariz"
+    ],
+    "answer": "Pariz ili Rim",
+    "correct": false
+  },
+  {
+    "text": "Koji je glavni grad Italije?",
+    "answers": [
+      "Rim"
+    ],
+    "answer": "Ruma",
+    "correct": false
+  },
+  {
+    "text": "Koja država?",
+    "answers": [
+      "Iran"
+    ],
+    "answer": "Irak",
+    "correct": false
+  },
+  {
+    "text": "Koja država?",
+    "answers": [
+      "Kanada"
+    ],
+    "answer": "Kenija",
+    "correct": false
+  },
+  {
+    "text": "Koja država?",
+    "answers": [
+      "Severna Koreja"
+    ],
+    "answer": "Južna Koreja",
+    "correct": false
+  },
+  {
+    "text": "Koji kontinent?",
+    "answers": [
+      "Južna Amerika"
+    ],
+    "answer": "Severna Amerika",
+    "correct": false
+  },
+  {
+    "text": "Koji grad?",
+    "answers": [
+      "Novi Sad"
+    ],
+    "answer": "Sad",
+    "correct": false
+  },
+  {
+    "text": "Koji klub?",
+    "answers": [
+      "Crvena zvezda"
+    ],
+    "answer": "Crvena",
+    "correct": false
+  },
+  {
+    "text": "Ko je pisac?",
+    "answers": [
+      "Ivo Andrić"
+    ],
+    "answer": "Andrić",
+    "correct": false
+  },
+  {
+    "text": "Koja je hemijska formula vode?",
+    "answers": [
+      "H2O"
+    ],
+    "answer": "H2O2",
+    "correct": false
+  },
+  {
+    "text": "Koji je simbol natrijuma?",
+    "answers": [
+      "Na"
+    ],
+    "answer": "N",
+    "correct": false
+  },
+  {
+    "text": "Koji znak predstavlja sabiranje?",
+    "answers": [
+      "+"
+    ],
+    "answer": "+",
+    "correct": true
+  },
+  {
+    "text": "Koji znak predstavlja sabiranje?",
+    "answers": [
+      "+"
+    ],
+    "answer": "-",
+    "correct": false
+  },
+  {
+    "text": "Koji znak predstavlja sabiranje?",
+    "answers": [
+      "+"
+    ],
+    "answer": "",
+    "correct": false
+  },
+  {
+    "text": "Koje je grčko slovo?",
+    "answers": [
+      "π"
+    ],
+    "answer": "π",
+    "correct": true
+  },
+  {
+    "text": "Koji je protokol?",
+    "answers": [
+      "HTTP"
+    ],
+    "answer": "HTTPS",
+    "correct": false
+  },
+  {
+    "text": "Koji jezik?",
+    "answers": [
+      "Java"
+    ],
+    "answer": "JavaScript",
+    "correct": false
+  },
+  {
+    "text": "Koja dioba ćelije?",
+    "answers": [
+      "Mitoza"
+    ],
+    "answer": "Mejoza",
+    "correct": false
+  },
+  {
+    "text": "Koja elektroda?",
+    "answers": [
+      "Anoda"
+    ],
+    "answer": "Katoda",
+    "correct": false
+  },
+  {
+    "text": "Koliko kostiju ima odrasli čovjek?",
+    "answers": [
+      "206"
+    ],
+    "answer": "260",
+    "correct": false
+  },
+  {
+    "text": "Koje godine je pao Berlinski zid?",
+    "answers": [
+      "1989"
+    ],
+    "answer": "1988. godine",
+    "correct": false
+  },
+  {
+    "text": "Koliko igrača?",
+    "answers": [
+      "11"
+    ],
+    "answer": "11 ili 12",
+    "correct": false
+  },
+  {
+    "text": "Kako se zove osoba?",
+    "answers": [
+      "Dina"
+    ],
+    "answer": "Dino",
+    "correct": false
+  },
+  {
+    "text": "Koji okean?",
+    "answers": [
+      "Tihi okean"
+    ],
+    "answer": "Atlantski okean",
+    "correct": false
+  },
+  {
+    "text": "Koja pjesma se čuje?",
+    "answers": [
+      "Minut, dva"
+    ],
+    "artist": "Sinan Sakić",
+    "music": true,
+    "answer": "pjesma Minut dva",
+    "correct": false
+  },
+  {
+    "text": "Koja pjesma se čuje?",
+    "answers": [
+      "Minut, dva"
+    ],
+    "artist": "Sinan Sakić",
+    "music": true,
+    "answer": "Sinana Sakića - Minut dva",
+    "correct": true
+  },
+  {
+    "text": "Koja pjesma se čuje?",
+    "answers": [
+      "Minut, dva"
+    ],
+    "artist": "Sinan Sakić",
+    "music": true,
+    "answer": "Minuta dva",
+    "correct": false
+  },
+  {
+    "text": "Koja pjesma se čuje?",
+    "answers": [
+      "Minut, dva"
+    ],
+    "artist": "Sinan Sakić",
+    "music": true,
+    "answer": "Drugi izvođač - Minut dva",
+    "correct": false
+  },
+  {
+    "text": "Koja pjesma se čuje?",
+    "answers": [
+      "Minut, dva"
+    ],
+    "artist": "Sinan Sakić",
+    "music": true,
+    "answer": "Sinana Sakića",
+    "correct": false
+  },
+  {
+    "text": "Koja pjesma se čuje?",
+    "answers": [
+      "To je ljubav"
+    ],
+    "artist": "Ceca",
+    "music": true,
+    "answer": "ljubav",
+    "correct": false
+  },
+  {
+    "text": "Koja pjesma se čuje?",
+    "answers": [
+      "To je ljubav"
+    ],
+    "artist": "Ceca",
+    "music": true,
+    "answer": "pjesma To je ljubav",
+    "correct": false
+  },
+  {
+    "text": "Kako se zove ovaj roman?",
+    "answers": [
+      "Na Drini ćuprija"
+    ],
+    "answer": "Na Drini ćupriji",
+    "correct": true
+  },
+  {
+    "text": "Kako se zove pojava nastanka napona promjenom magnetnog fluksa?",
+    "answers": [
+      "Elektromagnetna indukcija"
+    ],
+    "answer": "magnetna indukcija",
+    "correct": true
+  },
+  {
+    "text": "Kako se zove pojava nastanka napona promjenom magnetnog fluksa?",
+    "answers": [
+      "Elektromagnetna indukcija"
+    ],
+    "answer": "magnetnoj indukciji",
+    "correct": true
+  },
+  {
+    "text": "Kako se zove pojava nastanka napona promjenom magnetnog fluksa?",
+    "answers": [
+      "Elektromagnetna indukcija"
+    ],
+    "answer": "elektromagnetne indukcije",
+    "correct": true
+  },
+  {
+    "text": "Kako se zove pojava nastanka napona promjenom magnetnog fluksa?",
+    "answers": [
+      "Elektromagnetna indukcija"
+    ],
+    "answer": "magnetna sila",
+    "correct": false
+  },
+  {
+    "text": "Kako se zove pojava nastanka napona promjenom magnetnog fluksa?",
+    "answers": [
+      "Elektromagnetna indukcija"
+    ],
+    "answer": "indukcija",
+    "correct": false
+  },
+  {
+    "text": "Kako se zove pojava nastanka napona promjenom magnetnog fluksa?",
+    "answers": [
+      "Elektromagnetna indukcija"
+    ],
+    "answer": "elektricna indukcija",
+    "correct": false
+  },
+  {
+    "text": "Koje polje?",
+    "answers": [
+      "Elektromagnetno polje"
+    ],
+    "answer": "magnetno polje",
+    "correct": false
+  },
+  {
+    "text": "Koji pojam?",
+    "answers": [
+      "Fotosinteza"
+    ],
+    "answer": "fotosinteaz",
+    "correct": true
+  },
+  {
+    "text": "Koji pojam?",
+    "answers": [
+      "Fotosinteza"
+    ],
+    "answer": "fotosintea",
+    "correct": true
+  },
+  {
+    "text": "Kako se zove porodica srednjovekovnih srpskih vladara?",
+    "answers": [
+      "Nemanjići"
+    ],
+    "answer": "loza Nemanjica",
+    "correct": true
+  },
+  {
+    "text": "Kako se zove porodica srednjovekovnih srpskih vladara?",
+    "answers": [
+      "Nemanjići"
+    ],
+    "answer": "vladarska loza Nemanjica",
+    "correct": true
+  },
+  {
+    "text": "Kako se zove porodica srednjovekovnih srpskih vladara?",
+    "answers": [
+      "Nemanjići"
+    ],
+    "answer": "rod Nemanjica",
+    "correct": true
+  },
+  {
+    "text": "Kako se zove porodica srednjovekovnih srpskih vladara?",
+    "answers": [
+      "Nemanjići"
+    ],
+    "answer": "iz loze Nemanjica",
+    "correct": true
+  },
+  {
+    "text": "Kako se zove porodica srednjovekovnih srpskih vladara?",
+    "answers": [
+      "Nemanjići"
+    ],
+    "answer": "porodica Nemanjica",
+    "correct": true
+  },
+  {
+    "text": "Kako se zove porodica srednjovekovnih srpskih vladara?",
+    "answers": [
+      "Nemanjići"
+    ],
+    "answer": "loza Obrenovica",
+    "correct": false
+  },
+  {
+    "text": "Koji je odgovor?",
+    "answers": [
+      "Petar"
+    ],
+    "answer": "Petra",
+    "correct": true
+  },
+  {
+    "text": "Koji je odgovor?",
+    "answers": [
+      "Petar"
+    ],
+    "answer": "Petru",
+    "correct": true
+  },
+  {
+    "text": "Koji je odgovor?",
+    "answers": [
+      "Aleksandar"
+    ],
+    "answer": "Aleksandru",
+    "correct": true
+  },
+  {
+    "text": "Koji je odgovor?",
+    "answers": [
+      "Zadar"
+    ],
+    "answer": "Zadru",
+    "correct": true
+  },
+  {
+    "text": "Koji je odgovor?",
+    "answers": [
+      "Centar"
+    ],
+    "answer": "centru",
+    "correct": true
+  },
+  {
+    "text": "Koji je odgovor?",
+    "answers": [
+      "Vjetar"
+    ],
+    "answer": "vjetrom",
+    "correct": true
+  },
+  {
+    "text": "Koji je odgovor?",
+    "answers": [
+      "Pas"
+    ],
+    "answer": "psa",
+    "correct": true
+  },
+  {
+    "text": "Koji je odgovor?",
+    "answers": [
+      "Ljubav"
+    ],
+    "answer": "ljubavi",
+    "correct": true
+  },
+  {
+    "text": "Koji je odgovor?",
+    "answers": [
+      "Svjetlost"
+    ],
+    "answer": "svjetlosti",
+    "correct": true
+  },
+  {
+    "text": "Koji je odgovor?",
+    "answers": [
+      "Nikola Tesla"
+    ],
+    "answer": "Nikolom Teslom",
+    "correct": true
+  },
+  {
+    "text": "Koji je odgovor?",
+    "answers": [
+      "Neretva"
+    ],
+    "answer": "Neretvom",
+    "correct": true
+  },
+  {
+    "text": "Koji je odgovor?",
+    "answers": [
+      "Srbija"
+    ],
+    "answer": "Srbiji",
+    "correct": true
+  },
+  {
+    "text": "Koji je odgovor?",
+    "answers": [
+      "Petar"
+    ],
+    "answer": "Pavle",
+    "correct": false
+  }
+]

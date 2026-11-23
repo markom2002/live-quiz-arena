@@ -11,6 +11,8 @@ public class ArenaController(ArenaService arena, IWebHostEnvironment env, IConfi
     public record ParticipationRequest(bool Participates);
     public record VoteRequest(string[] Categories);
     public record AnswerRequest(int Index, string Answer);
+    public record HintRequest(int Index, int Level);
+    public record SkipRequest(int Index);
     public record MapAnswerRequest(int Index, double? Latitude, double? Longitude);
     string Token => Request.Headers["X-Player-Token"].ToString();
     IActionResult Run(Func<object> action)
@@ -27,7 +29,7 @@ public class ArenaController(ArenaService arena, IWebHostEnvironment env, IConfi
     [HttpPost("rooms/{code}/participation")] public IActionResult Participation(string code, ParticipationRequest req) => Run(() => arena.Participation(code, Token, req.Participates));
     [HttpPost("rooms/{code}/vote")] public IActionResult Vote(string code, VoteRequest req) => Run(() => arena.Vote(code, Token, req.Categories));
     [HttpGet("health"),ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
-    public IActionResult Health([FromServices] ArenaConnectionInfo connection) => Ok(new {ok=true,instanceId=connection.InstanceId});
+    public IActionResult Health([FromServices] ArenaConnectionInfo connection) => Ok(new {ok=true,instanceId=connection.InstanceId,installationId=connection.InstallationId});
     [HttpGet("connection"),ResponseCache(NoStore=true,Location=ResponseCacheLocation.None)]
     public async Task<IActionResult> Connection([FromServices] ArenaConnectionInfo connection,CancellationToken ct) => Ok(await connection.DescribeAsync(Request,ct));
     [HttpGet("music/status")] public IActionResult MusicStatus() => Ok(music.Summary());
@@ -44,7 +46,7 @@ public class ArenaController(ArenaService arena, IWebHostEnvironment env, IConfi
     public async Task<IActionResult> Start(string code, CancellationToken ct)
     {
         try {
-            var needsMusic = arena.With(code,Token,(r,p) => { ArenaService.Host(r,p); if(r.Phase!="lobby") throw new InvalidOperationException("Partija je već počela."); return r.Music.Count!=5; },persist:false);
+            var needsMusic = arena.With(code,Token,(r,p) => { ArenaService.Host(r,p); if(r.Phase!="lobby") throw new InvalidOperationException("Partija je već počela."); return r.Music.Count!=ArenaService.MusicQuestionCount||r.Music.Select(q=>QuestionBank.ArtistIdentity(q.Artist??"")).Distinct().Count()!=ArenaService.MusicQuestionCount; },persist:false);
             if(needsMusic) {
                 var selected=await music.PickAsync(ct,arena.With(code,Token,(r,p)=>r.Offline,persist:false));
                 arena.With(code,Token,(r,p)=> { ArenaService.Host(r,p); if(r.Phase!="lobby") throw new InvalidOperationException("Partija je već počela."); r.Music.Clear(); r.Music.AddRange(selected); return true; });
@@ -55,6 +57,8 @@ public class ArenaController(ArenaService arena, IWebHostEnvironment env, IConfi
           catch(Exception e) when(e is HttpRequestException or TaskCanceledException) { return StatusCode(503,new {error="Muzički servis trenutno nije dostupan. Pokušaj ponovo."}); }
     }
     [HttpPost("rooms/{code}/answer")] public IActionResult Answer(string code, AnswerRequest req) => Run(() => arena.Answer(code, Token, req.Index, req.Answer));
+    [HttpPost("rooms/{code}/hint")] public IActionResult Hint(string code, HintRequest req) => Run(() => arena.Hint(code, Token, req.Index, req.Level));
+    [HttpPost("rooms/{code}/skip")] public IActionResult Skip(string code, SkipRequest req) => Run(() => arena.Skip(code,Token,req.Index));
     [HttpPost("rooms/{code}/map-answer")] public IActionResult MapAnswer(string code, MapAnswerRequest req) => Run(() => arena.AnswerMap(code,Token,req.Index,req.Latitude??double.NaN,req.Longitude??double.NaN));
 
     [HttpPost("rooms/{code}/music"), RequestSizeLimit(8 * 1024 * 1024)]
@@ -63,7 +67,7 @@ public class ArenaController(ArenaService arena, IWebHostEnvironment env, IConfi
         string ext = Path.GetExtension(file.FileName).ToLowerInvariant();
         if (!new[] { ".mp3", ".ogg", ".wav", ".m4a" }.Contains(ext) || file.Length == 0 || file.Length > 8 * 1024 * 1024 || title.Length > 120 || string.IsNullOrWhiteSpace(title) || artist.Length > 120)
             return BadRequest(new { error = "Dodaj MP3, OGG, WAV ili M4A do 8 MB i naziv pjesme." });
-        var check = Run(() => arena.With(code, Token, (r, p) => { ArenaService.Host(r, p); if (r.Phase != "lobby" || r.Music.Count >= 5) throw new InvalidOperationException("Možeš dodati pet pjesama u čekaonici."); return new { ok = true }; }));
+        var check = Run(() => arena.With(code, Token, (r, p) => { ArenaService.Host(r, p); if (r.Phase != "lobby" || r.Music.Count >= ArenaService.MusicQuestionCount) throw new InvalidOperationException("Možeš dodati 10 pjesama u čekaonici."); return new { ok = true }; }));
         if (check is not OkObjectResult) return check;
         // Files stay outside wwwroot; authenticated endpoint serves only the current clip.
         var folder = AudioDirectory; Directory.CreateDirectory(folder);
@@ -71,8 +75,8 @@ public class ArenaController(ArenaService arena, IWebHostEnvironment env, IConfi
         await using (var stream = System.IO.File.Create(Path.Combine(folder, id))) await file.CopyToAsync(stream);
         var result = Run(() => arena.With(code, Token, (r, p) => {
             ArenaService.Host(r, p);
-            if (r.Phase != "lobby" || r.Music.Count >= 5) throw new InvalidOperationException("Lista je već popunjena.");
-            r.Music.Add(new ArenaQuestion("Koja pjesma se čuje?", title.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), "Muzičko finale", id, artist)); return new { ok = true };
+            if (r.Phase != "lobby" || r.Music.Count >= ArenaService.MusicQuestionCount) throw new InvalidOperationException("Lista je već popunjena.");
+            r.Music.Add(new ArenaQuestion("Koji izvođač i pjesma se čuju?", title.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), "Muzičko finale", id, artist)); return new { ok = true };
         }));
         if (result is not OkObjectResult) System.IO.File.Delete(Path.Combine(folder, id));
         return result;
