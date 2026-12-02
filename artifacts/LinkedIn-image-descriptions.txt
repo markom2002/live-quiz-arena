@@ -12,4 +12,4 @@ Description: Interactive map round with server-calculated distance scores, answe
 
 4. 04-live-quiz-arena-mobile.png
 Title: Live Quiz Arena - Mobile Home Screen
-Description: Responsive mobile home screen with options to create a quiz room, join friends, and prepare direct offline phone play.
+Description: Responsive mobile home screen with options to create a quiz room or join friends.

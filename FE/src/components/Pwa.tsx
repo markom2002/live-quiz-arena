@@ -32,12 +32,9 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   const [help, setHelp] = useState(false);
   const [installed, setInstalled] = useState(false);
   const [prompt, setPrompt] = useState<InstallEvent | null>(null);
-  const [online, setOnline] = useState(navigator.onLine);
-  const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
   const [installing, setInstalling] = useState(false);
   const [message, setMessage] = useState("");
   const dialog = useRef<HTMLDivElement | null>(null);
-  const reload = useRef(false);
   useEffect(() => {
     const media = window.matchMedia?.("(display-mode: standalone)");
     const sync = () =>
@@ -57,54 +54,13 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
       setPrompt(null);
       setHelp(false);
     };
-    const up = () => setOnline(true),
-      down = () => setOnline(false);
     window.addEventListener("beforeinstallprompt", before);
     window.addEventListener("appinstalled", done);
-    window.addEventListener("online", up);
-    window.addEventListener("offline", down);
     media?.addEventListener?.("change", sync);
     return () => {
       window.removeEventListener("beforeinstallprompt", before);
       window.removeEventListener("appinstalled", done);
-      window.removeEventListener("online", up);
-      window.removeEventListener("offline", down);
       media?.removeEventListener?.("change", sync);
-    };
-  }, []);
-  useEffect(() => {
-    if (
-      process.env.NODE_ENV !== "production" ||
-      !("serviceWorker" in navigator) ||
-      !window.isSecureContext
-    )
-      return;
-    let active = true;
-    const changed = () => {
-      if (reload.current) window.location.reload();
-    };
-    navigator.serviceWorker.addEventListener("controllerchange", changed);
-    navigator.serviceWorker
-      .register("/sw.js", { updateViaCache: "none" })
-      .then((reg) => {
-        if (!active) return;
-        if (reg.waiting) setWaiting(reg.waiting);
-        reg.addEventListener("updatefound", () => {
-          const worker = reg.installing;
-          worker?.addEventListener("statechange", () => {
-            if (
-              active &&
-              worker.state === "installed" &&
-              navigator.serviceWorker.controller
-            )
-              setWaiting(worker);
-          });
-        });
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-      navigator.serviceWorker.removeEventListener("controllerchange", changed);
     };
   }, []);
   useEffect(() => {
@@ -156,33 +112,6 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   return (
     <PwaContext.Provider value={{ open: () => setHelp(true), installed }}>
       {children}
-      {!online && (
-        <div className="app-connection-banner" role="status">
-          Nema internet veze. Partija se ne pauzira — vraćamo te čim se povežeš.
-        </div>
-      )}
-      {waiting && (
-        <div className="app-update-toast" role="status">
-          <div>
-            <strong>Nova verzija je spremna.</strong>
-            <span>Ako igraš, sačekaj kraj partije.</span>
-          </div>
-          <button
-            onClick={() => {
-              reload.current = true;
-              waiting.postMessage("SKIP_WAITING");
-            }}
-          >
-            Osvježi
-          </button>
-          <button
-            aria-label="Sakrij obavještenje"
-            onClick={() => setWaiting(null)}
-          >
-            ×
-          </button>
-        </div>
-      )}
       {help && (
         <div
           className="install-overlay"

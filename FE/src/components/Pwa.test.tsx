@@ -44,12 +44,8 @@ test("native installation prompt only runs after the user requests it", async ()
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
   );
 });
-test("offline status is visible and installed apps stop offering installation", () => {
+test("installed apps stop offering installation", () => {
   setup();
-  act(() => window.dispatchEvent(new Event("offline")));
-  expect(screen.getByRole("status")).toHaveTextContent("Nema internet veze");
-  act(() => window.dispatchEvent(new Event("online")));
-  expect(screen.queryByRole("status")).not.toBeInTheDocument();
   act(() => window.dispatchEvent(new Event("appinstalled")));
   expect(
     screen.queryByRole("button", { name: /Instaliraj/ }),

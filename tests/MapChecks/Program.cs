@@ -17,7 +17,7 @@ if(args.Contains("--serve")){
     var builder=WebApplication.CreateBuilder(args);builder.WebHost.UseUrls(Environment.GetEnvironmentVariable("ARENA_FIXTURE_URL")??"http://127.0.0.1:5198");
     var app=builder.Build();
     app.Use(async(ctx,next)=>{try{await next();}catch(InvalidOperationException e){ctx.Response.StatusCode=400;await ctx.Response.WriteAsJsonAsync(new{error=e.Message});}});
-    app.MapPost("/api/arena/rooms",(Create req)=>service.Create(req.Name,20,false,req.MapEnabled));
+    app.MapPost("/api/arena/rooms",(Create req)=>service.Create(req.Name,20,req.MapEnabled));
     app.MapPost("/api/arena/rooms/{code}/join",(string code,Create req)=>service.Join(code,req.Name));
     string Token(HttpContext ctx)=>ctx.Request.Headers["X-Player-Token"].ToString();
     app.MapGet("/api/arena/rooms/{code}",(string code,HttpContext ctx)=>service.State(code,Token(ctx)));
@@ -51,12 +51,6 @@ if(args.Contains("--serve")){
     });
     app.MapGet("/test/room/{code}",(string code,HttpContext ctx)=>service.With(code,Token(ctx),(r,p)=>new {r.Index,target=r.Index>=0?r.Questions[r.Index].Map:null}));
     app.MapPost("/test/advance/{seconds:int}",(int seconds)=>{clock.Add(seconds);return new{ok=true};});
-    app.MapGet("/api/arena/offline-pack",()=>{
-        var audio=Directory.GetFiles(Path.Combine(root,"BE","arena-data","audio-cache"),"*.mp3").Take(10).ToArray();
-        if(audio.Length<10)throw new InvalidOperationException("Browser fixture requires ten locally prepared music clips.");
-        return new {questions=QuestionBank.Categories.Values.SelectMany(q=>q),mapQuestions=MapRound.Questions,
-            songs=audio.Select((file,i)=>new {id="fixture:"+i,answers=new[]{"Fixture song "+i},artist="Fixture artist "+i,audio=Convert.ToBase64String(File.ReadAllBytes(file))})};
-    });
     var build=Path.Combine(root,"FE","build");
     app.UseStaticFiles(new StaticFileOptions{FileProvider=new Microsoft.Extensions.FileProviders.PhysicalFileProvider(build)});
     app.MapFallback(async ctx=>await ctx.Response.SendFileAsync(Path.Combine(build,"index.html")));

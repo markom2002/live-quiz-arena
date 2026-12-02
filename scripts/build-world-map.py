@@ -1,4 +1,4 @@
-"""Build the offline map asset from Natural Earth's public-domain 1:110m land GeoJSON.
+"""Build the map asset from Natural Earth's public-domain 1:110m land GeoJSON.
 
 Usage: python scripts/build-world-map.py path/to/ne_110m_land.geojson
 Source: https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson
@@ -21,4 +21,4 @@ for feature in geo['features']:
             paths.append('M'+'L'.join(f'{x:.2f},{y:.2f}' for x,y in points)+'Z')
 target=Path(__file__).resolve().parents[1]/'FE/src/components/map/worldLand.json'
 target.write_text(json.dumps({'path':''.join(paths)},separators=(',',':'))+'\n',encoding='utf-8')
-print(f'Wrote offline land outlines: {target.stat().st_size} bytes')
+print(f'Wrote land outlines: {target.stat().st_size} bytes')

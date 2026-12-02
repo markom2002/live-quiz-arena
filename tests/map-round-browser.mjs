@@ -42,7 +42,7 @@ try{
  assert.equal(await evaluate('Boolean(document.querySelector("[data-testid=map-target]"))'),false);
  const active=await send('Page.captureScreenshot',{format:'png'});await writeFile(path.join(output,'phone-locked.png'),Buffer.from(active.data,'base64'));
  await api(`/api/arena/rooms/${host.code}/map-answer`,other,{index:25,latitude:secret.latitude,longitude:secret.longitude});
- await api('/test/advance/2',null,{});await waitFor('Boolean(document.querySelector("[data-testid=map-target]"))');
+ await waitFor('Boolean(document.querySelector("[data-testid=map-target]"))');
  assert.equal(await evaluate('document.querySelectorAll(".map-result-list li").length'),2);
  assert(await evaluate('document.querySelector(".map-result").textContent.includes("+150")'));
  const photo=await send('Page.captureScreenshot',{format:'png'});await writeFile(path.join(output,'phone-reveal.png'),Buffer.from(photo.data,'base64'));

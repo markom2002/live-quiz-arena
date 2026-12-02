@@ -1,17 +1,14 @@
 ﻿import {spawn}from'node:child_process';import path from'node:path';import assert from'node:assert/strict';
 const base=process.env.ARENA_TEST_URL||'http://localhost:5087';
-const browser=spawn('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',['--headless','--disable-gpu','--no-first-run','--remote-debugging-port=9335',`--user-data-dir=${path.resolve('.qa/pwa-profile')}`,'about:blank'],{windowsHide:true,stdio:'ignore'});let socket;
+const browser=spawn('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',['--headless','--disable-gpu','--no-first-run','--remote-debugging-port=9335',`--user-data-dir=${path.resolve('.qa/pwa-profile-'+Date.now())}`,'about:blank'],{windowsHide:true,stdio:'ignore'});let socket;
 try{
  let target;for(let i=0;i<50;i++){try{target=(await(await fetch('http://127.0.0.1:9335/json/list')).json()).find(t=>t.type==='page');if(target)break;}catch{}await new Promise(r=>setTimeout(r,200));}assert(target);
  socket=new WebSocket(target.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{socket.onopen=resolve;socket.onerror=reject;});let id=0;const pending=new Map();socket.onmessage=e=>{const d=JSON.parse(e.data);const task=pending.get(d.id);if(task){pending.delete(d.id);d.error?task.reject(Error(JSON.stringify(d.error))):task.resolve(d.result);}};const send=(method,params={})=>new Promise((resolve,reject)=>{const current=++id;pending.set(current,{resolve,reject});socket.send(JSON.stringify({id:current,method,params}));});
- await send('Page.enable');await send('Network.enable');await send('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:true});
+ await send('Page.enable');await send('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:true});
  await send('Page.navigate',{url:base+'/arena'});await new Promise(r=>setTimeout(r,2500));
- const status=await send('Runtime.evaluate',{expression:`(async()=>{await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('Worker timeout')),15000))]);await new Promise(r=>setTimeout(r,500));return JSON.stringify({secure:isSecureContext,controlled:Boolean(navigator.serviceWorker.controller),heading:document.querySelector('h1')?.innerText})})()`,awaitPromise:true,returnByValue:true});
- assert(!status.exceptionDetails,JSON.stringify(status.exceptionDetails));const data=JSON.parse(status.result.value);assert(data.secure);assert(data.controlled);assert(data.heading);
+ const status=await send('Runtime.evaluate',{expression:`JSON.stringify({secure:isSecureContext,controlled:Boolean(navigator.serviceWorker.controller),heading:document.querySelector('h1')?.innerText})`,returnByValue:true});
+ assert(!status.exceptionDetails,JSON.stringify(status.exceptionDetails));const data=JSON.parse(status.result.value);assert(data.secure);assert.equal(data.controlled,false);assert(data.heading);
  const manifest=await send('Page.getAppManifest');assert.equal(JSON.parse(manifest.data.replace(/^\uFEFF/,'' )).display,'standalone');assert.equal(manifest.errors?.length||0,0);
  const install=await send('Page.getInstallabilityErrors');assert.equal(install.installabilityErrors.length,0,JSON.stringify(install));
- const cacheList=await send('CacheStorage.requestCacheNames',{securityOrigin:base});for(const cache of cacheList.caches.filter(c=>c.cacheName.startsWith('skocko-static-'))){const entries=await send('CacheStorage.requestEntries',{cacheId:cache.cacheId,skipCount:0,pageSize:1000});assert(entries.cacheDataEntries.every(e=>!new URL(e.requestURL).pathname.startsWith('/api/')));}
- await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});await send('Page.navigate',{url:base+'/arena?offline-check=1'});await new Promise(r=>setTimeout(r,1500));
- const offline=await send('Runtime.evaluate',{expression:'JSON.stringify({heading:document.querySelector("h1")?.innerText,banner:document.body.innerText.includes("Nema internet veze")})',returnByValue:true});const check=JSON.parse(offline.result.value);assert(check.heading);assert(check.banner);
- await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});console.log('PASS browser PWA: HTTPS, controlled worker, valid install manifest, zero installability errors, no cached API and offline shell/banner.');
+ console.log('PASS browser installation: secure context, valid manifest and zero installability errors.');
 }finally{socket?.close();browser.kill();}

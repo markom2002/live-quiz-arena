@@ -35,6 +35,7 @@ app.UseRouting();
 app.UseCors();
 app.UseRateLimiter();
 app.MapControllers();
+app.MapFallback("/api/{**path}", () => Results.NotFound());
 app.UseSpa(spa => {
     spa.Options.SourcePath = "../FE";
     if (app.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("StartReactDevServer")) spa.UseReactDevelopmentServer(npmScript: "start");

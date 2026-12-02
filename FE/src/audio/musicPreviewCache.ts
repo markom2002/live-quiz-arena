@@ -1,4 +1,4 @@
-// Short-lived playback data only: never persisted or added to the PWA cache.
+// Keep clips in memory for replay during the same session.
 const previews = new Map<string, Blob>();
 const key = (code: string, token: string, index: number) =>
   `${code}:${token}:${index}`;

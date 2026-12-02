@@ -122,7 +122,6 @@ export default function Arena() {
   const [mode, setMode] = useState(params.has("code") ? "join" : "create");
   const [name, setName] = useState("");
   const [code, setCode] = useState(params.get("code") || "");
-  const [offline, setOffline] = useState(false);
   const [seconds, setSeconds] = useState(20);
   const [votes, setVotes] = useState<string[]>([]);
   const [answer, setAnswer] = useState("");
@@ -315,7 +314,7 @@ export default function Arena() {
       const next = saved || await arenaRequest(
         mode === "create" ? "rooms" : `rooms/${code}/join`,
         null,
-        mode === "create" ? { name, seconds, offline } : { name },
+        mode === "create" ? { name, seconds } : { name },
       );
       rememberMatchSession(next);
       previousInvitation.current = next.code;
@@ -344,7 +343,7 @@ export default function Arena() {
         <div className="arena-header-actions">
           <InstallButton />
           <span className="live-label">
-            <i className={online ? "" : "offline"} />
+            <i className={online ? "" : "disconnected"} />
             {online ? "MULTIPLAYER UŽIVO" : "PONOVNO POVEZIVANJE"}
           </span>
         </div>
@@ -458,7 +457,6 @@ export default function Arena() {
                   </select>
                 </label>
               )}
-              {mode === "create" && <label className="offline-choice"><input type="checkbox" checked={offline} onChange={e=>setOffline(e.target.checked)} /> Lokalna igra bez interneta (pripremljena muzika)</label>}
               <button className="arena-primary" disabled={busy}>
                 {busy
                   ? "Povezivanje…"

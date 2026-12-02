@@ -18,7 +18,6 @@ Multiplayer kviz za računar i telefon: napravi sobu, podeli PIN ili QR kod i ta
 | Voditelj | Može voditi partiju van konkurencije ili uključiti „Igram sa ekipom“ |
 | Rezultati uživo | Serverski tajmer, zaključavanje odgovora, bodovanje i konačan poredak |
 | Instalacija | Desktop prečica i instalabilna web aplikacija za telefon preko HTTPS-a |
-| Direktna offline igra | Do osam telefona, prethodno sačuvani paket i direktno povezivanje preko QR kodova |
 
 Oblasti: **Geografija, Sport, Film i serije, Nauka, Istorija, Tehnologija, Umjetnost, Priroda i Igrice**. **Pronađi na mapi** je dodatna kartica u istom izboru i računa se u minimum od dve oblasti.
 
@@ -46,11 +45,11 @@ Pored tekstualnog pitanja može se kupiti prvi hint za 15 i drugi za dodatnih 40
 
 Muzički isječci preskaču početni dio dužih snimaka i ponavljaju kasniju muzičku frazu; verzije označene kao instrumental/karaoke ne ulaze u izbor. Deezer ne označava vokalne dionice, pa ovaj izbor nije potvrda da svaki isječak sadrži stihove.
 
-Na svakom pitanju dugme **Dalje** zaključava preskakanje za 0 poena i čeka ostale igrače. Kupljeni hintovi se i dalje naplaćuju. Kada svi takmičari pošalju odgovor ili preskoče, pitanje se odmah zatvara: tačan odgovor prikazuje se dvije sekunde, pa počinje sljedeće pitanje. Voditelj van konkurencije ne zadržava prelazak. Pravilo važi i za mapu, muziku i direktnu offline igru.
+Na svakom pitanju dugme **Dalje** zaključava preskakanje za 0 poena i čeka ostale igrače. Kupljeni hintovi se i dalje naplaćuju. Kada svi takmičari pošalju odgovor ili preskoče, pitanje se odmah zatvara: tačan odgovor prikazuje se dvije sekunde, pa počinje sljedeće pitanje. Voditelj van konkurencije ne zadržava prelazak. Pravilo važi i za mapu i muziku.
 
-Odgovori prihvataju uobičajene padežne oblike i kratke opisne dodatke povezane s pitanjem: „Nemanjići” priznaje i „dinastija Nemanjića”, „Lisabon” priznaje „u gradu Lisabonu”, a „Neretva” priznaje „na Neretvi”. Sadržajne riječi, brojevi i imena porede se odvojeno, uz postojeće alternativne odgovore iz baze. Isto pravilo važi u lajv i direktnoj offline igri. Muzički odgovori zadržavaju razliku između punog naslova i djelimičnih pogodaka.
+Odgovori prihvataju uobičajene padežne oblike i kratke opisne dodatke povezane s pitanjem: „Nemanjići” priznaje i „dinastija Nemanjića”, „Lisabon” priznaje „u gradu Lisabonu”, a „Neretva” priznaje „na Neretvi”. Sadržajne riječi, brojevi i imena porede se odvojeno, uz postojeće alternativne odgovore iz baze. Muzički odgovori zadržavaju razliku između punog naslova i djelimičnih pogodaka.
 
-Za djelimičan višerječni odgovor dodjeljuje se 25–75 poena u koracima od 25, prema udjelu prepoznatih sadržajnih riječi. Odgovor mora sadržati završni pojam, a sve poslate sadržajne riječi moraju odgovarati prihvaćenom odgovoru. „Indukcija” za „elektromagnetna indukcija” donosi 50 poena. Djelimični odgovori nemaju bonus za brzinu i ne povećavaju broj potpuno tačnih odgovora. Puni i prihvaćeni ekvivalentni odgovori koriste redovno bodovanje. Pravilo djelimičnog tekstualnog odgovora primjenjuje se i u direktnoj offline igri; muzika koristi svoje postojeće bodovanje naslova i izvođača.
+Za djelimičan višerječni odgovor dodjeljuje se 25–75 poena u koracima od 25, prema udjelu prepoznatih sadržajnih riječi. Odgovor mora sadržati završni pojam, a sve poslate sadržajne riječi moraju odgovarati prihvaćenom odgovoru. „Indukcija” za „elektromagnetna indukcija” donosi 50 poena. Djelimični odgovori nemaju bonus za brzinu i ne povećavaju broj potpuno tačnih odgovora. Puni i prihvaćeni ekvivalentni odgovori koriste redovno bodovanje.
 
 ## Pokretanje na Windows računaru
 
@@ -83,7 +82,6 @@ Internet veza se nadgleda i nakon više uzastopnih neuspešnih provera tunel se 
 | --- | --- |
 | Internet Arena | Računar sa serverom i SQL bazom ostaje uključen; igrači otvaraju aktuelnu HTTPS pozivnicu sa bilo koje mreže |
 | Lokalna Wi-Fi Arena | Računar i telefoni su na istoj mreži; koristi se LAN pozivnica, a računar vodi partiju |
-| Direktno telefon–telefon | Učesnici unapred pripreme aplikaciju; domaćin sačuva pitanja i muziku, pa povezuje goste preko ponudnog i povratnog QR koda na istom hotspotu/Wi-Fi mreži |
 
 Za pokretanje samo lokalne Arene:
 
@@ -91,22 +89,20 @@ Za pokretanje samo lokalne Arene:
 .\open-arena.ps1 -AppWindow -LocalOnly
 ```
 
-Za direktnu igru izaberi **Napolju bez interneta / samo telefoni**. Tokom pripreme na internetu koristi **Sačuvaj pitanja i muziku**. Za samu direktnu partiju laptop, SQL i internet nisu potrebni. Domaćin mora ostati u aplikaciji, a mreža mora dozvoljavati povezivanje uređaja. Ranije sačuvan paket treba osvežiti da sadrži nove oblasti i mapu.
-
 ## Veza, instalacija i ograničenja
 
 - Internet pozivnica koristi privremeni Cloudflare tunel. Adresa može da se promeni i nije stalni javni hosting; staru pozivnicu zameni novom iz čekaonice.
 - Server proverava da javna adresa zaista vodi do iste instance aplikacije. Zdrava veza se ponovo koristi pri pokretanju.
-- Instalacija na telefonu i offline web mogućnosti zahtevaju HTTPS. Na iPhone-u koristi Safari → Podijeli → Dodaj na početni ekran. Obična LAN HTTP adresa služi za igranje kroz browser.
-- Internet/LAN partija zahteva dostupan server. Direktni offline režim je poseban tok koji se prethodno priprema i ne prenosi automatski voditelja ako se njegov telefon isključi.
-- Novi muzički isečci zavise od dostupnosti izvora; lokalno pripremljeni snimci koriste se u odgovarajućem offline režimu.
+- Instalacija na telefonu zahteva HTTPS. Na iPhone-u koristi Safari → Podijeli → Dodaj na početni ekran. Obična LAN HTTP adresa služi za igranje kroz browser.
+- Internet/LAN partija zahteva dostupan server.
+- Novi muzički isečci zavise od dostupnosti izvora.
 - Trenutni frontend build prolazi uz postojeća upozorenja o React hook zavisnostima. Browser provere nisu zamena za fizičku probu svake kombinacije telefona i hotspota.
 
 Detaljnije u [uputstvu za aplikaciju i povezivanje](docs/APP.md).
 
 ## Razvoj
 
-Frontend koristi **React 19 + TypeScript**, backend **ASP.NET Core / .NET 8**, a muzika se čuva u **SQL Server** katalogu. Direktna igra telefona koristi **WebRTC**, **IndexedDB** i ručnu razmenu QR kodova. Mapa koristi lokalne vektorske obrise; spoljne map tiles usluge nisu potrebne.
+Frontend koristi **React 19 + TypeScript**, backend **ASP.NET Core / .NET 8**, a muzika se čuva u **SQL Server** katalogu. Mapa koristi lokalne vektorske obrise; spoljne map tiles usluge nisu potrebne.
 
 ```powershell
 # Terminal 1, iz BE/
@@ -142,7 +138,7 @@ dotnet build tests/MapChecks/MapChecks.csproj -o .qa/map-rules-checks -p:UseAppH
 node tests/quiz-requirements-browser.mjs
 ```
 
-Potrebni su prethodni frontend build, Edge i najmanje deset pripremljenih lokalnih MP3 isječaka. Test koristi zasebnu sobu i server na portu 5196, mobilni prikaz od 390 px i čuva slike u `.qa/requirements-*-phone.png`. Ne potvrđuje sadržaj stihova u cijelom muzičkom katalogu.
+Potrebni su prethodni frontend build, Edge i najmanje deset MP3 isječaka u serverskom kešu. Test koristi zasebnu sobu i server na portu 5196, mobilni prikaz od 390 px i čuva slike u `.qa/requirements-*-phone.png`. Ne potvrđuje sadržaj stihova u cijelom muzičkom katalogu.
 
 Za stvarni ulazak kroz mobilni browser, uz pokrenut desktop server i lokalno instaliran Edge:
 
@@ -170,7 +166,7 @@ Browser testovi čuvaju slike u `.qa/`. Odabrani snimci za ovaj README nalaze se
 ## Struktura projekta
 
 ```text
-FE/src/                  Početni ekran, Arena, offline igra i frontend testovi
+FE/src/                  Početni ekran, Arena i frontend testovi
 FE/public/               Manifest, ikone i statički resursi
 BE/Arena/                Pravila igre, server, muzika i podaci pitanja
 BE/Migrations/           Istorija postojeće SQL šeme

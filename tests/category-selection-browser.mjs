@@ -38,8 +38,8 @@ try{
  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1050,deviceScaleFactor:1,mobile:false});await delay(200);
  assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(path.join(output,'desktop-categories.png'),Buffer.from(shot.data,'base64'));
  await click('Pokreni partiju');await waitFor('Boolean(document.querySelector(".countdown"))');await api('/test/advance/4',null,{});await waitFor('Boolean(document.querySelector(".stage-kicker"))');
- const running=await api(`/api/arena/rooms/${host.code}`,host);assert.equal(running.totalQuestions,20);assert.deepEqual(running.selected,['Igrice','Pronađi na mapi']);
+ const running=await api(`/api/arena/rooms/${host.code}`,host);assert.equal(running.totalQuestions,25);assert.deepEqual(running.selected,['Igrice','Pronađi na mapi']);
  await api('/test/advance/250',null,{});await waitFor('Boolean(document.querySelector(".world-quiz-map"))');
  assert(await evaluate('document.querySelector(".stage-kicker").textContent.includes("3 / 4")'),'Map is round three of the four-round minimum game');
- console.log('PASS map and gaming cards in lobby, no create checkbox, two-category readiness, 20-question match, dynamic round counter and phone/desktop layouts.');
+ console.log('PASS map and gaming cards in lobby, no create checkbox, two-category readiness, 25-question match, dynamic round counter and phone/desktop layouts.');
 }finally{socket?.close();browser.kill();}

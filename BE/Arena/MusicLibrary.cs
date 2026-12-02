@@ -55,7 +55,7 @@ public sealed class MusicLibrary
         return new {count=genres.Values.Sum(),genres,provider="Deezer",storage="SQL Server / QuizAppDB"};
     }
     // Selection is database-only: starting a room no longer waits for a music provider.
-    public Task<ArenaQuestion[]> PickAsync(CancellationToken ct, bool offline=false)
+    public Task<ArenaQuestion[]> PickAsync(CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         var songs=new List<Song>();
@@ -64,8 +64,6 @@ public sealed class MusicLibrary
             using var reader=cmd.ExecuteReader();while(reader.Read())songs.Add(new Song(reader.GetInt64(0),reader.GetString(1),reader.GetString(2),reader.GetString(3),JsonSerializer.Deserialize<string[]>(reader.GetString(4))!,reader.GetString(5)));
         }
         songs=songs.Where(s=>!System.Text.RegularExpressions.Regex.IsMatch(s.Title,@"instrumental|karaoke|backing track|matrica",System.Text.RegularExpressions.RegexOptions.IgnoreCase)).ToList();
-        if(offline)songs=songs.Where(s=>File.Exists(Path.Combine(cacheDirectory,s.Id+".mp3"))).ToList();
-        if(songs.Count<ArenaService.MusicQuestionCount)throw new InvalidOperationException("Pripremi najmanje 10 pjesama za offline igru dok imas internet.");
         var selected=new List<Song>();
         // Prefer different genres and artists; never repeat the same song title.
         foreach(var group in songs.GroupBy(s=>s.Genre).OrderBy(_=>Random.Shared.Next())) {
@@ -73,7 +71,7 @@ public sealed class MusicLibrary
             if(next!=null)selected.Add(next);if(selected.Count==ArenaService.MusicQuestionCount)break;
         }
         foreach(var song in songs){if(selected.Count==ArenaService.MusicQuestionCount)break;if(!selected.Any(x=>QuestionBank.ArtistIdentity(x.Artist)==QuestionBank.ArtistIdentity(song.Artist)||x.Id==song.Id||QuestionBank.Normalize(x.Title)==QuestionBank.Normalize(song.Title)))selected.Add(song);}
-        if(selected.Count!=ArenaService.MusicQuestionCount)throw new InvalidOperationException("Za muzičko finale potrebno je 10 različitih izvođača. Za offline igru pripremi više različitih izvođača dok imaš internet.");
+        if(selected.Count!=ArenaService.MusicQuestionCount)throw new InvalidOperationException("Za muzičko finale potrebno je 10 različitih izvođača.");
         return Task.FromResult(selected.Select(s=>new ArenaQuestion("Koji izvođač i pjesma se čuju?",s.Answers,"Muzičko finale","deezer:"+s.Id,s.Artist)).ToArray());
     }
     async Task<string?> PreviewAsync(long id, CancellationToken ct)

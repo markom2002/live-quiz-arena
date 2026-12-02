@@ -18,7 +18,6 @@ public class ArenaPlayer
 }
 public class ArenaRoom
 {
-    public bool Offline { get; set; }
     public bool HostParticipates { get; set; }
     public bool MapEnabled { get; set; }
     public string Code { get; set; } = "";
@@ -87,7 +86,7 @@ public class ArenaService
             return result;
         }
     }
-    public object Create(string name, int seconds, bool offline = false, bool mapEnabled = false)
+    public object Create(string name, int seconds, bool mapEnabled = false)
     {
         lock (gate)
         {
@@ -97,7 +96,7 @@ public class ArenaService
             string code;
             do { code = RandomNumberGenerator.GetInt32(100000, 1000000).ToString(); } while (usedCodes.Contains(code));
             usedCodes.Add(code); codesDirty = true;
-            var room = new ArenaRoom { Code = code, Offline = offline, MapEnabled = mapEnabled, Seconds = Math.Clamp(seconds, 10, 20) };
+            var room = new ArenaRoom { Code = code, MapEnabled = mapEnabled, Seconds = Math.Clamp(seconds, 10, 20) };
             var player = new ArenaPlayer { Name = Name(name) };
             room.Touched = clock.GetUtcNow(); room.Players.Add(player); rooms.Add(code, room); Save();
             return new { code, token = player.Token };
@@ -273,7 +272,7 @@ public class ArenaService
             ? player.MapGuesses.TryGetValue(r.Index,out var guess)&&MapRound.Distance(target,guess)<=50
             : q!=null&&player.Answers.TryGetValue(r.Index,out var value)&&QuestionBank.FullAnswer(q,value.Text);
         return new {
-            r.Code, r.Phase, r.Index, seconds=Duration(r), r.Offline, r.MapEnabled, totalQuestions=r.Questions.Length, serverNow = clock.GetUtcNow(), r.Deadline,
+            r.Code, r.Phase, r.Index, seconds=Duration(r), r.MapEnabled, totalQuestions=r.Questions.Length, serverNow = clock.GetUtcNow(), r.Deadline,
             isHost = r.Players[0] == p, hostParticipates = r.HostParticipates, isPlaying = IsCompetitor(r,p), me = p.Name, votes = p.Votes, r.Selected,
             categories = QuestionBank.AvailableCategories, musicCount = r.Music.Count,
             music = r.Players[0] == p && !r.HostParticipates && r.Phase == "lobby" ? r.Music.Select(m => new { title = m.Answers[0], m.Artist }).ToArray() : null,

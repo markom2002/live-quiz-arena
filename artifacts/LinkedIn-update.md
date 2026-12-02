@@ -8,7 +8,7 @@ Live Quiz Arena
 ## Project description
 Built a full-stack multiplayer quiz application with C#, ASP.NET Core, React, TypeScript, and SQL Server. Players join through room codes or QR invitations, vote on categories, and compete in knowledge, map, and music rounds.
 
-Implemented REST APIs, server-side timers, answer validation, scoring, and live leaderboards. Added installable PWA support and a separate offline multiplayer mode using WebRTC and IndexedDB, with app preparation completed online before local play.
+Implemented REST APIs, server-side timers, answer validation, scoring, and live leaderboards. Made the web app installable as a PWA.
 
 Verified functionality with frontend tests, backend checks, and automated desktop and mobile browser tests.
 
@@ -21,7 +21,7 @@ React.js
 TypeScript
 Microsoft SQL Server
 
-Additional relevant skills: REST APIs, WebRTC, Progressive Web Applications (PWAs), Software Testing.
+Additional relevant skills: REST APIs, Progressive Web Applications (PWAs), Software Testing.
 Remove SignalR, JWT authentication, and role-based access control from THIS project's description. Retain those skills elsewhere only where other work supports them. EF Core remains relevant to Gym Training Tracker and the broader profile; it is not a primary implementation detail of the current quiz.
 
 ## Media 1
@@ -45,9 +45,9 @@ Junior Software Developer | C# & ASP.NET Core | React, Angular & TypeScript | SQ
 ## Suggested About
 I’m a software engineering graduate from the Faculty of Technical Sciences, University of Novi Sad, looking for a junior software developer role. My main focus is C# and ASP.NET Core, with React and Angular on the frontend.
 
-My projects include Live Quiz Arena, a multiplayer quiz with server-side game logic and offline WebRTC play; Gym Training Tracker, an Angular and .NET application for logging workouts and tracking progress; and the deployed website for KUD Zelengora Gacko, built with Next.js and Payload CMS.
+My projects include Live Quiz Arena, a multiplayer quiz with server-side game logic and QR invitations; Gym Training Tracker, an Angular and .NET application for logging workouts and tracking progress; and the deployed website for KUD Zelengora Gacko, built with Next.js and Payload CMS.
 
-Through these projects, I’ve worked with REST APIs, databases, testing, offline features, and deployment. I’m looking for a team where I can contribute to application development and learn from experienced developers.
+Through these projects, I’ve worked with REST APIs, databases, testing, and deployment. I’m looking for a team where I can contribute to application development and learn from experienced developers.
 
 Portfolio: https://markomitric.com
 GitHub: https://github.com/markom2002

@@ -31,7 +31,6 @@ type Props = {
   token: string;
   onAgain: () => void;
   totalQuestions?: number;
-  songBlob?: Blob;
 };
 const API = process.env.NODE_ENV==='development'?(process.env.REACT_APP_API_URL||'').replace(/\/$/,''):'';
 export default function WinnerCelebration({
@@ -43,7 +42,6 @@ export default function WinnerCelebration({
   token,
   onAgain,
   totalQuestions,
-  songBlob,
 }: Props) {
   const [sound, setSound] = useState<
     "loading" | "blocked" | "playing" | "paused" | "ended" | "error"
@@ -58,7 +56,7 @@ export default function WinnerCelebration({
     let playback: VictoryPlayback | null = null;
     const controller = new AbortController();
     setSound("loading");
-    const cached = songBlob || cachedMusicPreview(code, token, songIndex);
+    const cached = cachedMusicPreview(code, token, songIndex);
     const load = cached
       ? Promise.resolve(cached)
       : fetch(`${API}/api/arena/rooms/${code}/victory-audio`, {
@@ -99,7 +97,7 @@ export default function WinnerCelebration({
       playback?.dispose();
       audio.current = null;
     };
-  }, [code, token, songIndex,songBlob]);
+  }, [code, token, songIndex]);
   function toggle() {
     const player = audio.current;
     if (!player) return;

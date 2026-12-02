@@ -16,7 +16,7 @@ assert(health.ok);
 const connection=await call('connection');
 assert.equal(connection.instanceId,health.instanceId);
 assert.equal(connection.publicUrl,base);
-for(const path of ['/','/arena','/manifest.json','/sw.js','/icons/app-192.png','/icons/app-512.png']) {
+for(const path of ['/','/arena','/manifest.json','/icons/app-192.png','/icons/app-512.png']) {
   assert.equal((await fetch(base+path)).status,200,path);
 }
 const host=await call('rooms',null,{name:'Internet host',seconds:10});

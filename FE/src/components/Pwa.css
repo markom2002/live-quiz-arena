@@ -113,57 +113,6 @@
   background: #eec47a09;
   color: #d5be98 !important;
 }
-.app-connection-banner {
-  position: fixed;
-  bottom: 0;
-  inset-inline: 0;
-  z-index: 900;
-  background: #593545;
-  color: #ffe6e6;
-  text-align: center;
-  padding: 13px 18px calc(13px + env(safe-area-inset-bottom));
-  font-size: 12px;
-}
-.app-update-toast {
-  position: fixed;
-  bottom: calc(20px + env(safe-area-inset-bottom));
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 900;
-  display: flex;
-  gap: 15px;
-  align-items: center;
-  width: max-content;
-  max-width: calc(100% - 32px);
-  padding: 17px 20px;
-  border: 1px solid #ab8cff66;
-  border-radius: 15px;
-  background: #221e32;
-  box-shadow: 0 15px 50px #0007;
-}
-.app-update-toast strong,
-.app-update-toast span {
-  display: block;
-  font-size: 12px;
-}
-.app-update-toast span {
-  font-size: 10px;
-  color: #aaa5bc;
-  margin-top: 5px;
-}
-.app-update-toast button {
-  border: 0;
-  border-radius: 7px;
-  background: #d2ff65;
-  color: #15200a;
-  padding: 10px 13px;
-  cursor: pointer;
-}
-.app-update-toast button:last-child {
-  background: none;
-  color: #aaa5bc;
-  font-size: 20px;
-}
 @media (max-width: 500px) {
   .install-dialog {
     padding: 28px;
@@ -172,10 +121,6 @@
     padding: 9px 11px;
     font-size: 10px;
     gap: 6px;
-  }
-  .app-update-toast {
-    gap: 10px;
-    padding: 14px;
   }
   .install-dialog h2 {
     font-size: 29px;
